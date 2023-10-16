@@ -165,6 +165,14 @@ const uint32_t ADS1115_DR_DELAY_MS[ADS1115_DR_860SPS+1] =
 };
 
 /**
+* @brief Create conversion type enum
+*/
+typedef enum{
+    SINGLE_ENDED = 0,
+    DIFFERENTIAL,
+}conversion_type;
+
+/**
  * @brief ADS1115 adc class
  */
 class ADS1115
@@ -181,8 +189,12 @@ class ADS1115
         adsVR_t      m_voltageRange;        /**<  configured voltage range */
         
         data_union   data;                  /**<  union to store and convert 8-bit to 16-bit data */
+
+        conversion_type conv_mode;
    
     public:
+
+
 
         /**
          * ADS1115 class constructor.
@@ -191,7 +203,7 @@ class ADS1115
          * @param i2cAddress    8-bit i2c device address (optional, default ADS1115_DEFAULT_ADDRESS_ADDR_GND)
          * @param i2c_freq      i2c frequency (optional, default ADS1115_DEFAULT_I2C_FREQUENCY)
          */
-        ADS1115(I2C* i2c, uint8_t i2cAddress = ADS1115_DEFAULT_ADDRESS_ADDR_GND, int i2c_freq = ADS1115_DEFAULT_I2C_FREQUENCY);
+        ADS1115(I2C* i2c, uint8_t i2cAddress = ADS1115_DEFAULT_ADDRESS_ADDR_GND, int i2c_freq = ADS1115_DEFAULT_I2C_FREQUENCY, conversion_type conv_mode = SINGLE_ENDED);
         
         /**
          * Trigger convertion, waits convertion time, read adc and returns 16-bit raw data.
@@ -224,7 +236,7 @@ class ADS1115
          *               
          * @return voltage data (float type)
          */
-        float     readADC_V_rdy(int* ack = NULL);
+        float     readADC_V_rdy(int* ack = NULL); //, conversion_type conv_mode=SINGLE_ENDED);
 
         /**
          * Start Comparator with single-ended inputs.

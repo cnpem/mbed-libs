@@ -16,10 +16,11 @@
  
 #include "ADS1115.hpp"
  
-ADS1115::ADS1115(I2C* i2c, uint8_t i2cAddress, int i2c_freq)
+ADS1115::ADS1115(I2C* i2c, uint8_t i2cAddress, int i2c_freq, conversion_type conv_type)
     : m_i2c( i2c )
     , m_i2cAddress ( i2cAddress << 1 )
     , m_i2c_freq( i2c_freq )
+    , conv_mode ( conv_type )
 {
     m_i2c->frequency(m_i2c_freq);
 
@@ -196,11 +197,44 @@ uint16_t ADS1115::readADC(chan_t chan, adsVR_t voltageRange, adsDR_t dataRate, i
 }
  
 float ADS1115::readADC_V(chan_t chan, adsVR_t voltageRange, adsDR_t dataRate, int* ack){
-    return ((float)(readADC(chan,voltageRange,dataRate,ack)))*ADS1115_VR_MULTIPLIER_MV[voltageRange]/1000/(1<<15);
+    uint16_t adc_value;
+    int adc_value_int;
+    
+    adc_value = readADC(chan,voltageRange,dataRate,ack);
+
+    if(adc_value > 0x7fff){
+        if(conv_mode == SINGLE_ENDED)
+            adc_value_int = 0;
+        else if(conv_mode == DIFFERENTIAL){
+            adc_value_int = (int)(adc_value ^ 0xffff) + 1;
+            adc_value_int *= -1;
+        }
+    }
+    else{
+        adc_value_int = (int)(adc_value);
+    }
+    return ((float)(adc_value_int))*ADS1115_VR_MULTIPLIER_MV[m_voltageRange]/1000/(1<<15);
 }
 
 float ADS1115::readADC_V_rdy(int* ack) {
-    return ((float)(getLastConversion(ack)))*ADS1115_VR_MULTIPLIER_MV[m_voltageRange]/1000/(1<<15);
+    uint16_t adc_value;
+    int adc_value_int;
+    
+    adc_value = getLastConversion(ack);
+
+    if(adc_value > 0x7fff){
+        if(conv_mode == SINGLE_ENDED)
+            adc_value_int = 0;
+        else if(conv_mode == DIFFERENTIAL){
+            adc_value_int = (int)(adc_value ^ 0xffff) + 1;
+            adc_value_int *= -1;
+        }
+    }
+    else{
+        adc_value_int = (int)(adc_value);
+    }
+
+    return ((float)(adc_value_int))*ADS1115_VR_MULTIPLIER_MV[m_voltageRange]/1000/(1<<15);
 }
 
 uint16_t ADS1115::getMultiplier_mV(void){
