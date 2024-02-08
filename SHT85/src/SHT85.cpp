@@ -166,7 +166,19 @@ etError SHT85::ReadInst(uint16_t instruction, char* data, uint8_t nBytes) {
 
     _i2c->start();
     // write the sensor I2C address with the read flag
-    _ack |= _i2c->read(_i2cAddress, data, nBytes);
+    #ifdef TARGET_MBED_LPC1768
+
+        _ack |= _i2c->write(_i2cAddress | 0x01);
+        for(int i=0; i<nBytes-1; i++){
+            data[i] = _i2c->read(ACK);
+        }
+        data[nBytes-1] = _i2c->read(NO_ACK);
+
+    #else
+
+        _ack |= _i2c->read(_i2cAddress, data, nBytes);
+
+    #endif
     _i2c->stop();
 
 
