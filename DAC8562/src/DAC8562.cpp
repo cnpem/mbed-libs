@@ -31,8 +31,11 @@ int DAC8562::writeRegister(uint8_t* message){
     char* rx_buffer = NULL;
 
     this->_nCS->write(0);
+    _spi->lock();
     len = this->_spi->write((const char*) message, 3, rx_buffer, 0);
+    _spi->unlock();
     this->_nCS->write(1);
+
 
     return (len==3);
 }
