@@ -31,16 +31,16 @@ etError SHT85::ReadSerialNumber(uint32_t* serialNumber){
     _ack = ReadInst(CMD_READ_SERIALNBR, _payload, 6);
         
     // if no error, calc serial number as 32-bit integer
-    if(_ack == ACK) {
+    if(_ack == SHT85_ACK) {
         _ack = CheckCrc(&_payload[0], 2, _payload[2]);
-        if(_ack == ACK){
+        if(_ack == SHT85_ACK){
             _ack = CheckCrc(&_payload[3], 2, _payload[5]);
-            if(_ack == ACK){
+            if(_ack == SHT85_ACK){
                 *serialNumber = (_payload[0] << 24) | (_payload[1] << 16) | (_payload[3] << 8) | _payload[4];
             }
         }
     }
-    if(_ack != ACK){
+    if(_ack != SHT85_ACK){
         *serialNumber = 0;
     }
     ThisThread::sleep_for(SHORT_DELAY);
@@ -53,7 +53,7 @@ etError SHT85::ReadStatus(uint16_t* status){
     _ack = ReadInst(CMD_READ_STATUS, _payload, 3);
         
     // if no error
-    if(_ack == ACK) {
+    if(_ack == SHT85_ACK) {
         *status = (_payload[0] << 8) | _payload[1];
     }
     ThisThread::sleep_for(SHORT_DELAY);
@@ -86,7 +86,7 @@ etError SHT85::SoftReset(void){
   _ack = WriteInst(CMD_SOFT_RESET);
   
   // if no error, wait 100 ms after reset
-  if(_ack == ACK) {
+  if(_ack == SHT85_ACK) {
     ThisThread::sleep_for(500ms);
   }
   return _ack;
@@ -95,7 +95,7 @@ etError SHT85::SoftReset(void){
 etError SHT85::StartPeriodicMeasurment(etPeriodicMeasureModes measureMode){
     _ack = StopPeriodicMeasurment();
     ThisThread::sleep_for(SHORT_DELAY);
-    if(_ack == ACK){
+    if(_ack == SHT85_ACK){
         _ack = WriteInst((etCommands)measureMode);
     }
     ThisThread::sleep_for(SHORT_DELAY);
@@ -110,19 +110,62 @@ etError SHT85::StopPeriodicMeasurment(void){
     return _ack;
 }
 
+etError SHT85::SingleMeasurement(etSingleMeasureModes measureMode, uint8_t timeout){
+    _ack = StopPeriodicMeasurment();
+    ThisThread::sleep_for(SHORT_DELAY);
+    
+    if(_ack == SHT85_ACK){
+        _ack = WriteInst((etCommands)measureMode);
+    }
+
+    if(_ack == SHT85_ACK) {
+    
+        while(timeout--) {
+        
+            _ack = ReadInst(CMD_FETCH_DATA, _payload, 6);
+            if(_ack == SHT85_ACK) 
+                break;
+            else
+                ThisThread::sleep_for(1ms);
+        }
+        
+        timeout == 0 ? _ack = SHT85_TIMEOUT_ERROR : _ack;
+
+        ThisThread::sleep_for(SHORT_DELAY);
+
+        if(_ack == SHT85_ACK){
+            _ack = CheckCrc(&_payload[0], 2, _payload[2]);
+            if(_ack == SHT85_ACK){
+                _ack = CheckCrc(&_payload[3], 2, _payload[5]);
+            }
+
+            if(_ack == SHT85_ACK) {
+                _rawValue.temperature = (_payload[0] << 8) | _payload[1];
+                _rawValue.humidity = (_payload[3] << 8) | _payload[4];
+
+                readData.temperature = CalcTemperature(_rawValue.temperature);
+                readData.humidity = CalcHumidity(_rawValue.humidity);
+            }
+        }
+
+    }
+
+    return _ack;
+}
+
 etError SHT85::ReadMeasurementBuffer(void){
     
     _ack = ReadInst(CMD_FETCH_DATA, _payload, 6);
 
-    if(_ack == ACK){
+    if(_ack == SHT85_ACK){
         _ack = CheckCrc(&_payload[0], 2, _payload[2]);
-        if(_ack == ACK){
+        if(_ack == SHT85_ACK){
             _ack = CheckCrc(&_payload[3], 2, _payload[5]);
         }
     }
         
     // if no error
-    if(_ack == ACK) {
+    if(_ack == SHT85_ACK) {
         _rawValue.temperature = (_payload[0] << 8) | _payload[1];
         _rawValue.humidity = (_payload[3] << 8) | _payload[4];
 
@@ -170,9 +213,9 @@ etError SHT85::ReadInst(uint16_t instruction, char* data, uint8_t nBytes) {
 
         _ack |= _i2c->write(_i2cAddress | 0x01);
         for(int i=0; i<nBytes-1; i++){
-            data[i] = _i2c->read(ACK);
+            data[i] = _i2c->read(SHT85_ACK);
         }
-        data[nBytes-1] = _i2c->read(NO_ACK);
+        data[nBytes-1] = _i2c->read(SHT85_NO_ACK);
 
     #else
 
@@ -211,7 +254,7 @@ etError SHT85::CheckCrc(char data[], uint8_t nBytes, char checksum) {
   uint8_t crc = CalcCrc(data, nBytes);
   
   // verify checksum
-  return (crc != checksum) ? CHECKSUM_ERROR : ACK;
+  return (crc != checksum) ? SHT85_CHECKSUM_ERROR : SHT85_ACK;
 }
 
 float SHT85::CalcTemperature(uint16_t rawValue){

@@ -19,18 +19,18 @@
 #include "mbed.h"
 
 
-#define SHT85_DEFAULT_I2C_ADDRESS   0x44
-#define SHT85_DEFAULT_I2C_SCL_FREQ  100000
-#define CRC_POLYNOMIAL              0x131 // P(x) = x^8 + x^5 + x^4 + 1 = 100110001
+#define SHT85_DEFAULT_I2C_ADDRESS        0x44
+#define SHT85_DEFAULT_I2C_SCL_FREQ       100000
+#define CRC_POLYNOMIAL                   0x131 // P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 
 #define SHORT_DELAY 2ms
 
 
 // Errors
-#define NO_ACK      0
-#define ACK         1
-#define TIMEOUT_ERROR 2
-#define CHECKSUM_ERROR 4
+#define SHT85_NO_ACK            0
+#define SHT85_ACK               1
+#define SHT85_TIMEOUT_ERROR     2
+#define SHT85_CHECKSUM_ERROR    4
 typedef uint8_t etError;
 
 // Sensor Commands
@@ -90,7 +90,7 @@ typedef enum {
 } etPeriodicMeasureModes;
 
 /**
- * @brief I2C LCD class
+ * @brief I2C SHT85 Sensor class
  */
 class SHT85 {
 public:
@@ -153,6 +153,22 @@ public:
     */
     etError SoftReset(void);
 
+    /**
+    * @brief Gets the temperature and the relative humidity from the sensor. This function polls
+    * every 1ms until measurement is ready.
+    *------------------------------------------------------------------------------
+    * @param measureMode   repeatability for the measurement [low, medium, high]
+    * @param timeout       polling timeout in milliseconds
+    *
+    * @return: error:      ACK_ERROR      = no acknowledgment from sensor
+    *                      CHECKSUM_ERROR = checksum mismatch
+    *                      TIMEOUT_ERROR  = timeout
+    *                      NO_ERROR       = no error
+   
+    */
+    etError SingleMeasurement(etSingleMeasureModes measureMode,
+                                uint8_t timeout);
+                                
     /**
     * @brief Starts periodic measurement.
     * ------------------------------------------------------------------------------
