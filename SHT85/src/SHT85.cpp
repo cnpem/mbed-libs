@@ -145,6 +145,7 @@ etError SHT85::SingleMeasurement(etSingleMeasureModes measureMode, uint8_t timeo
 
                 readData.temperature = CalcTemperature(_rawValue.temperature);
                 readData.humidity = CalcHumidity(_rawValue.humidity);
+                readData.dewPoint = CalcDewPoint(readData.temperature, readData.humidity);
             }
         }
 
@@ -171,6 +172,7 @@ etError SHT85::ReadMeasurementBuffer(void){
 
         readData.temperature = CalcTemperature(_rawValue.temperature);
         readData.humidity = CalcHumidity(_rawValue.humidity);
+        readData.dewPoint = CalcDewPoint(readData.temperature, readData.humidity);
     }
     ThisThread::sleep_for(SHORT_DELAY);
 
@@ -267,4 +269,18 @@ float SHT85::CalcHumidity(uint16_t rawValue){
   // calculate relative humidity [%RH]
   // RH = rawValue / (2^16-1) * 100
   return 100.0f * (float)rawValue / 65535.0f;
+}
+
+float SHT85::CalcDewPoint(float temperature, float humidity){
+    float dewPoint = 0;
+    float dewPointFactor = 0;
+
+    dewPointFactor = log(humidity/100) + 
+                    (DEW_POINT_CONSTANT_BETA*temperature)/
+                    (DEW_POINT_CONSTANT_BETA + temperature);
+    
+    dewPoint = DEW_POINT_CONSTANT_LAMBDA*dewPointFactor/
+               (DEW_POINT_CONSTANT_BETA - dewPointFactor);
+
+    return dewPoint;
 }

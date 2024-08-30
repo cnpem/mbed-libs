@@ -17,6 +17,8 @@
 #define SHT85_H
 
 #include "mbed.h"
+#include <cstdint>
+#include <cmath>
 
 
 #define SHT85_DEFAULT_I2C_ADDRESS        0x44
@@ -27,10 +29,15 @@
 
 
 // Errors
-#define SHT85_NO_ACK            0
-#define SHT85_ACK               1
-#define SHT85_TIMEOUT_ERROR     2
-#define SHT85_CHECKSUM_ERROR    4
+#define SHT85_NO_ACK                     0
+#define SHT85_ACK                        1
+#define SHT85_TIMEOUT_ERROR              2
+#define SHT85_CHECKSUM_ERROR             4
+
+#define DEW_POINT_MAGNUS_BETA            17.62
+#define DEW_POINT_MAGNUS_LAMBDA          243.12
+
+
 typedef uint8_t etError;
 
 // Sensor Commands
@@ -97,6 +104,7 @@ public:
     struct {
             float temperature;
             float humidity;
+            float dewPoint;
         }readData;
 
     /**
@@ -247,12 +255,21 @@ private:
     */
     float CalcHumidity(uint16_t rawValue);
 
+
+    /**
+    * @brief Calculate Dew Point in Celsius
+    * ------------------------------------------------------------------------------
+    * @param rawValueTemperature   raw value read from SHT85.
+    * @param rawValueTemperature   raw value read from SHT85.
+    * @return float value for Dew Point, in Celsius degrees.
+    */
+    float CalcDewPoint(float temperature, float humidity);
+
     uint8_t     _i2cAddress;    /**<  i2c device address */
     I2C*        _i2c;           /**<  i2c interface pointer */
     etError     _ack;
 
     char _payload[6];
-
     struct {
         uint16_t temperature;
         uint16_t humidity;
