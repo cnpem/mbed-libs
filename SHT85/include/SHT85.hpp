@@ -255,12 +255,11 @@ private:
     */
     float CalcHumidity(uint16_t rawValue);
 
-
     /**
     * @brief Calculate Dew Point in Celsius
     * ------------------------------------------------------------------------------
-    * @param rawValueTemperature   raw value read from SHT85.
-    * @param rawValueTemperature   raw value read from SHT85.
+    * @param temperature   float value for temperature from SHT85.
+    * @param humidity      float value for humidity from SHT85.
     * @return float value for Dew Point, in Celsius degrees.
     */
     float CalcDewPoint(float temperature, float humidity);

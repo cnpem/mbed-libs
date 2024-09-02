@@ -276,11 +276,11 @@ float SHT85::CalcDewPoint(float temperature, float humidity){
     float dewPointFactor = 0;
 
     dewPointFactor = log(humidity/100) + 
-                    (DEW_POINT_CONSTANT_BETA*temperature)/
-                    (DEW_POINT_CONSTANT_BETA + temperature);
+                    ((DEW_POINT_MAGNUS_BETA*temperature)/
+                    (DEW_POINT_MAGNUS_LAMBDA + temperature));
     
-    dewPoint = DEW_POINT_CONSTANT_LAMBDA*dewPointFactor/
-               (DEW_POINT_CONSTANT_BETA - dewPointFactor);
+    dewPoint = DEW_POINT_MAGNUS_LAMBDA*dewPointFactor/
+               (DEW_POINT_MAGNUS_BETA - dewPointFactor);
 
     return dewPoint;
 }
