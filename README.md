@@ -13,3 +13,8 @@ Electronic Instrumentation Group
 ### Documentation
 
 Documentation of public methods in the header file is mandatory.
+
+### Merge requests
+
+All changes should be merged using merge requests and be reviewed by at least<br>
+one developer.
