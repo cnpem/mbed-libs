@@ -23,3 +23,15 @@ use `src` and `include` folder scheme.
 
 All changes should be merged using merge requests and be reviewed by at least<br>
 one developer.
+
+### Copyright and authorship
+
+At the top of any file, add the following header stating CNPEM copyright and<br>
+authorship.
+
+```
+/*
+ * Copyright (C) YEAR CNPEM (cnpem.br)
+ * Author: FULL NAME <USER.NAME@lnls.br>
+ */
+```
