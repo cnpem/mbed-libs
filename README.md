@@ -8,6 +8,7 @@ Electronic Instrumentation Group
 
 - Use upper camel case for the class name;
 - Use snake case for the methods and attributes;
+- User screaming snake case for constants and definitions;
 - Start private attributes with a "_" (underscore).
 
 ### Documentation
