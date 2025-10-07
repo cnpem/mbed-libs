@@ -16,251 +16,251 @@
 /* Class exposing ADS125H02 functionalities
  */
 class ADS125H02 {
-    public:
-        /*! @struct
-         *  @brief  Struct containing ADS125H02 pins
-         */
-        struct pins_t {
-            PinName nCS1;
-            PinName nCS2;
-            PinName SCLK;
-            PinName MOSI;
-            PinName MISO;
-            PinName nDRDY;
-            PinName START;
-            PinName nRESET;
-        };
+  public:
+    /*! @struct
+     *  @brief  Struct containing ADS125H02 pins
+     */
+    struct pins_t {
+      PinName nCS1;
+      PinName nCS2;
+      PinName SCLK;
+      PinName MOSI;
+      PinName MISO;
+      PinName nDRDY;
+      PinName START;
+      PinName nRESET;
+    };
 
-        /*! @enum
-         *  @brief  Enumeration containing ADS125H02 options for input mux
-         */
-        enum input_t {
-            MUX_AIN1_AIN0   =   MODE4_MUX_AIN1_AIN0,
-            MUX_AIN0_AIN1   =   MODE4_MUX_AIN0_AIN1,
-            MUX_AIN1_AINCOM =   MODE4_MUX_AIN1_AINCOM,
-            MUX_AIN0_AINCOM =   MODE4_MUX_AIN0_AINCOM,
-            MUX_HV_SUPPLY   =   MODE4_MUX_HV_SUPPLY,
-            MUX_INT_SHORT   =   MODE4_MUX_INT_SHORT,
-            MUX_TEMP_SENSE  =   MODE4_MUX_TEMP_SENSE
-        };
+    /*! @enum
+     *  @brief  Enumeration containing ADS125H02 options for input mux
+     */
+    enum input_t {
+      MUX_AIN1_AIN0   =   MODE4_MUX_AIN1_AIN0,
+      MUX_AIN0_AIN1   =   MODE4_MUX_AIN0_AIN1,
+      MUX_AIN1_AINCOM =   MODE4_MUX_AIN1_AINCOM,
+      MUX_AIN0_AINCOM =   MODE4_MUX_AIN0_AINCOM,
+      MUX_HV_SUPPLY   =   MODE4_MUX_HV_SUPPLY,
+      MUX_INT_SHORT   =   MODE4_MUX_INT_SHORT,
+      MUX_TEMP_SENSE  =   MODE4_MUX_TEMP_SENSE
+    };
 
-        /*! @enum
-         *  @brief  Enumeration containing ADS125H02 options for PGA gain 
-         */
-        enum gain_t {
-            GAIN_0P125  =   MODE4_GAIN_0P125,
-            GAIN_0P1875 =   MODE4_GAIN_0P1875,
-            GAIN_0P25   =   MODE4_GAIN_0P25,
-            GAIN_0P5    =   MODE4_GAIN_0P5,
-            GAIN_1      =   MODE4_GAIN_1,
-            GAIN_2      =   MODE4_GAIN_2,
-            GAIN_4      =   MODE4_GAIN_4,
-            GAIN_8      =   MODE4_GAIN_8,
-            GAIN_16     =   MODE4_GAIN_16,
-            GAIN_32     =   MODE4_GAIN_32,
-            GAIN_64     =   MODE4_GAIN_64,
-            GAIN_128    =   MODE4_GAIN_128
-        };
+    /*! @enum
+     *  @brief  Enumeration containing ADS125H02 options for PGA gain 
+     */
+    enum gain_t {
+      GAIN_0P125  =   MODE4_GAIN_0P125,
+      GAIN_0P1875 =   MODE4_GAIN_0P1875,
+      GAIN_0P25   =   MODE4_GAIN_0P25,
+      GAIN_0P5    =   MODE4_GAIN_0P5,
+      GAIN_1      =   MODE4_GAIN_1,
+      GAIN_2      =   MODE4_GAIN_2,
+      GAIN_4      =   MODE4_GAIN_4,
+      GAIN_8      =   MODE4_GAIN_8,
+      GAIN_16     =   MODE4_GAIN_16,
+      GAIN_32     =   MODE4_GAIN_32,
+      GAIN_64     =   MODE4_GAIN_64,
+      GAIN_128    =   MODE4_GAIN_128
+    };
 
-        /*! @enum
-         *  @brief  Enumeration containing ADS125H02 options for data rate
-         */
-        enum data_rate_t {
- 			DR_2_5_SPS  	=	MODE0_DR_2_5_SPS,
- 			DR_5_SPS    	=	MODE0_DR_5_SPS,
- 			DR_10_SPS   	=	MODE0_DR_10_SPS,
- 			DR_16_6_SPS 	=	MODE0_DR_16_6_SPS,
- 			DR_20_SPS   	=	MODE0_DR_20_SPS,
- 			DR_50_SPS   	=	MODE0_DR_50_SPS,
- 			DR_60_SPS   	=	MODE0_DR_60_SPS,
- 			DR_100_SPS  	=	MODE0_DR_100_SPS,
- 			DR_400_SPS  	=	MODE0_DR_400_SPS,
- 			DR_1200_SPS 	=	MODE0_DR_1200_SPS,
- 			DR_2400_SPS 	=	MODE0_DR_2400_SPS,
- 			DR_4800_SPS 	=	MODE0_DR_4800_SPS,
- 			DR_7200_SPS 	=	MODE0_DR_7200_SPS,
- 			DR_14400_SPS	=	MODE0_DR_14400_SPS,
- 			DR_19200_SPS	=	MODE0_DR_19200_SPS,
- 			DR_25600_SPS	=	MODE0_DR_25600_SPS,
- 			DR_40000_SPS    =	MODE0_DR_40000_SPS
-		};
+    /*! @enum
+     *  @brief  Enumeration containing ADS125H02 options for data rate
+     */
+    enum data_rate_t {
+      DR_2_5_SPS  	=	MODE0_DR_2_5_SPS,
+      DR_5_SPS    	=	MODE0_DR_5_SPS,
+      DR_10_SPS   	=	MODE0_DR_10_SPS,
+      DR_16_6_SPS 	=	MODE0_DR_16_6_SPS,
+      DR_20_SPS   	=	MODE0_DR_20_SPS,
+      DR_50_SPS   	=	MODE0_DR_50_SPS,
+      DR_60_SPS   	=	MODE0_DR_60_SPS,
+      DR_100_SPS  	=	MODE0_DR_100_SPS,
+      DR_400_SPS  	=	MODE0_DR_400_SPS,
+      DR_1200_SPS 	=	MODE0_DR_1200_SPS,
+      DR_2400_SPS 	=	MODE0_DR_2400_SPS,
+      DR_4800_SPS 	=	MODE0_DR_4800_SPS,
+      DR_7200_SPS 	=	MODE0_DR_7200_SPS,
+      DR_14400_SPS	=	MODE0_DR_14400_SPS,
+      DR_19200_SPS	=	MODE0_DR_19200_SPS,
+      DR_25600_SPS	=	MODE0_DR_25600_SPS,
+      DR_40000_SPS    =	MODE0_DR_40000_SPS
+    };
 
-        /*! @enum
-         *  @brief  Enumeration containing ADS125H02 options for reading reading mode
-         */
-        enum reading_mode_t {
-            SINGLE_ENDED,
-            MULTIPLEXED
-		};
+    /*! @enum
+     *  @brief  Enumeration containing ADS125H02 options for reading reading mode
+     */
+    enum reading_mode_t {
+      SINGLE_ENDED,
+      MULTIPLEXED
+    };
 
-        /*! Constructor
-         *  @param  pins    pins attribution
-         *  @param  buff    buffer where readings will be written
-         */
-        ADS125H02(ADS125H02::pins_t pins,
-            mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE> *buff,
-            rtos::Semaphore *p_batches);
+    /*! Constructor
+     *  @param  pins    pins attribution
+     *  @param  buff    buffer where readings will be written
+     */
+    ADS125H02(ADS125H02::pins_t pins,
+        mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE> *buff,
+        rtos::Semaphore *p_batches);
 
-        /*! Destructor
-         */
-        ~ADS125H02();
+    /*! Destructor
+    */
+    ~ADS125H02();
 
-        /*! Starts conversion readings
-         *
-         *  @brief  This method will trigger '_samples' readings. If '_samples' 
-         *          is 0, then it will trigger readings until 'stop()' is
-         *          called.
-         *
-         *  @param   batches   semaphore for signalling new batches
-         *  @return  'true' if success, 'false' otherwise
-         */
-        bool read();//rtos::Semaphore *batches);
+    /*! Starts conversion readings
+     *
+     *  @brief  This method will trigger '_samples' readings. If '_samples' 
+     *          is 0, then it will trigger readings until 'stop()' is
+     *          called.
+     *
+     *  @param   batches   semaphore for signalling new batches
+     *  @return  'true' if success, 'false' otherwise
+     */
+    bool read();//rtos::Semaphore *batches);
 
-        /*! Stops conversion readings
-         *
-         *  @return  'true' if device was reading, 'false' otherwise
-         */
-        bool stop();
+    /*! Stops conversion readings
+     *
+     *  @return  'true' if device was reading, 'false' otherwise
+     */
+    bool stop();
 
-        /*! Automatic offset calibration
-         *
-         *  NOTE:   This method will fail if this object is currently
-         *          performing another task.
-         *
-         *  @param   input  input to be setted
-         *  @param   gain   gain to be setted
-         *  @param   dr     data rate to be setted
-         *  @param   offset pointer to retrieve offset (if not desired, pass
-                            nullptr)
-         *  @return  'true' if success, 'false' otherwise
-         */
-        bool auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
-            ADS125H02::data_rate_t dr, int32_t *offset);
+    /*! Automatic offset calibration
+     *
+     *  NOTE:   This method will fail if this object is currently
+     *          performing another task.
+     *
+     *  @param   input  input to be setted
+     *  @param   gain   gain to be setted
+     *  @param   dr     data rate to be setted
+     *  @param   offset pointer to retrieve offset (if not desired, pass
+     nullptr)
+     *  @return  'true' if success, 'false' otherwise
+     */
+    bool auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
+        ADS125H02::data_rate_t dr, int32_t *offset);
 
-        /*! Sets input
-         *  
-         *  NOTE:   This method will fail if this object is currently
-         *          performing another task.
-         *
-         *  @param   input   input to be setted
-         *  @return  'true' if success, 'false' otherwise
-         */
-        bool set_input(ADS125H02::input_t inp);
+    /*! Sets input
+     *  
+     *  NOTE:   This method will fail if this object is currently
+     *          performing another task.
+     *
+     *  @param   input   input to be setted
+     *  @return  'true' if success, 'false' otherwise
+     */
+    bool set_input(ADS125H02::input_t inp);
 
-        /*! Gets configured input
-         *
-         *  NOTE:   This method will fail if this object is currently
-         *          performing another task.
-         *
-         *  @param  inp pointer to a variable that will hold the configured
-         *              input
-         *  @return  'true' if success, 'false' otherwise
-         */
-        bool get_input(ADS125H02::input_t *inp);
+    /*! Gets configured input
+     *
+     *  NOTE:   This method will fail if this object is currently
+     *          performing another task.
+     *
+     *  @param  inp pointer to a variable that will hold the configured
+     *              input
+     *  @return  'true' if success, 'false' otherwise
+     */
+    bool get_input(ADS125H02::input_t *inp);
 
-        /*! Sets PGA gain
-         *
-         *  NOTE:   This method will fail if this object is currently
-         *          performing another task.
-         *
-         *  @param   gain    gain to be setted
-         *  @return  'true' if success, 'false' otherwise
-         */
-        bool set_gain(ADS125H02::gain_t gain);
+    /*! Sets PGA gain
+     *
+     *  NOTE:   This method will fail if this object is currently
+     *          performing another task.
+     *
+     *  @param   gain    gain to be setted
+     *  @return  'true' if success, 'false' otherwise
+     */
+    bool set_gain(ADS125H02::gain_t gain);
 
-        /*! Gets PGA gain
-         *
-         *  @return  setted PGA gain
-         */
-        ADS125H02::gain_t get_gain();
+    /*! Gets PGA gain
+     *
+     *  @return  setted PGA gain
+     */
+    ADS125H02::gain_t get_gain();
 
-        /*! Sets data rate
-         *
-         *  NOTE:   This method will fail if this object is currently
-         *          performing another task.
-         *
-         *  @param   dr  data rate to be setted
-         *  @return  'true' if success, 'false' otherwise
-         */
-        bool set_data_rate(ADS125H02::data_rate_t dr);
+    /*! Sets data rate
+     *
+     *  NOTE:   This method will fail if this object is currently
+     *          performing another task.
+     *
+     *  @param   dr  data rate to be setted
+     *  @return  'true' if success, 'false' otherwise
+     */
+    bool set_data_rate(ADS125H02::data_rate_t dr);
 
-        /*! Gets data rate
-         *
-         * @return  setted data rate
-         */
-        ADS125H02::data_rate_t get_data_rate();
+    /*! Gets data rate
+     *
+     * @return  setted data rate
+     */
+    ADS125H02::data_rate_t get_data_rate();
 
-        /*! Sets reading mode
-         *
-         *  NOTE:   This method will fail if this object is currently
-         *          performing another task.
-         *
-         *  NOTE:   If reading mode is ADS125H02::MULTIPLEXED, this method
-         *          overrides the setted input.
-         *
-         * @param   reading_mode    reading mode to be setted
-         * @return  'true' if success, 'false' otherwise
-         */
-        bool set_reading_mode(ADS125H02::reading_mode_t reading_mode);
+    /*! Sets reading mode
+     *
+     *  NOTE:   This method will fail if this object is currently
+     *          performing another task.
+     *
+     *  NOTE:   If reading mode is ADS125H02::MULTIPLEXED, this method
+     *          overrides the setted input.
+     *
+     * @param   reading_mode    reading mode to be setted
+     * @return  'true' if success, 'false' otherwise
+     */
+    bool set_reading_mode(ADS125H02::reading_mode_t reading_mode);
 
-        /*! Gets reading mode
-         *
-         *  @return  setted reading mode
-         */
-        uint32_t get_reading_mode();
+    /*! Gets reading mode
+     *
+     *  @return  setted reading mode
+     */
+    uint32_t get_reading_mode();
 
-        /*! Sets number of samples
-         *
-         *  NOTE:   This method will fail if this object is currently
-         *          performing another task.
-         *
-         * @param   nsamples    number of samples to be setted
-         * @return  'true' if success, 'false' otherwise
-         */
-        bool set_nsamples(uint32_t nsamples);
+    /*! Sets number of samples
+     *
+     *  NOTE:   This method will fail if this object is currently
+     *          performing another task.
+     *
+     * @param   nsamples    number of samples to be setted
+     * @return  'true' if success, 'false' otherwise
+     */
+    bool set_nsamples(uint32_t nsamples);
 
-        /*! Reads the setted number of samples
-         *
-         *  @return  setted number of samples
-         */
-        uint32_t get_nsamples();
+    /*! Reads the setted number of samples
+     *
+     *  @return  setted number of samples
+     */
+    uint32_t get_nsamples();
 
-    private:
-        mbed::SPI                               	*_spi;
-        mbed::InterruptIn                       	*_nDRDY;
-        mbed::DigitalOut                        	*_nCS1;
-        mbed::DigitalOut                        	*_nCS2;
-        mbed::DigitalOut                        	*_START;
-        mbed::DigitalOut                        	*_nRESET;
+  private:
+    mbed::SPI                               	*_spi;
+    mbed::InterruptIn                       	*_nDRDY;
+    mbed::DigitalOut                        	*_nCS1;
+    mbed::DigitalOut                        	*_nCS2;
+    mbed::DigitalOut                        	*_START;
+    mbed::DigitalOut                        	*_nRESET;
 
-        ADS125H02::gain_t                       	_gain;
-        ADS125H02::input_t                      	_input;
-        ADS125H02::data_rate_t                  	_data_rate;
-        ADS125H02::reading_mode_t                   _reading_mode;
-        uint32_t _nsamples;
-        uint32_t _counter;
+    ADS125H02::gain_t                       	_gain;
+    ADS125H02::input_t                      	_input;
+    ADS125H02::data_rate_t                  	_data_rate;
+    ADS125H02::reading_mode_t                   _reading_mode;
+    uint32_t _nsamples;
+    uint32_t _counter;
 
-        mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE>    *_buff;
-        rtos::Semaphore *_p_batches;
+    mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE>    *_buff;
+    rtos::Semaphore *_p_batches;
 
-        rtos::Semaphore                         	*_lock;
+    rtos::Semaphore                         	*_lock;
 
-        rtos::Semaphore                         	*_new_conv;
-        rtos::Semaphore                         	*_switch_inp;
-        rtos::Thread                            	*_thread;
+    rtos::Semaphore                         	*_new_conv;
+    rtos::Semaphore                         	*_switch_inp;
+    rtos::Thread                            	*_thread;
 
-        uint8_t read_single_reg(uint8_t addr);
+    uint8_t read_single_reg(uint8_t addr);
 
-        void read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data);
-        void write_single_reg(uint8_t addr, uint8_t data);
-        void write_multiple_regs(uint8_t addr, uint8_t count,
-            const uint8_t *data);
+    void read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data);
+    void write_single_reg(uint8_t addr, uint8_t data);
+    void write_multiple_regs(uint8_t addr, uint8_t count,
+        const uint8_t *data);
 
-        void switch_input();
+    void switch_input();
 
-        void new_conv_isr();
+    void new_conv_isr();
 
-        void task();
+    void task();
 };
 
 #endif  /* ADS125H02_H_ */
