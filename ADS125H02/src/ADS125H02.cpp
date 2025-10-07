@@ -60,11 +60,93 @@
 
 static rtos::Semaphore sync(1);
 
+/*
+ ** Calculates the 8-bit CRC for data words, up to 4 bytes
+ **
+ ** NOTE: This calculation is shown as an example and is not optimized for speed.
+ ** On a TM4C1294NCPDT, operating with a 120 MHz system clock, this function's
+ ** execution time is between 5-10 us.
+ **
+ **
+ ** --- CRC Calculation Description ---
+ ** The CRC shift register is initialized to 0xFF and all data is shifted in MSB first, as shown in the
+ ** diagram below. 'Bit 7' of the CRC shifted register is XOR'd with the next data bit and the result
+ ** is placed into 'Bit 0' of shift register and also used in additional XOR operations. 'Bit 1' takes
+ ** the value of 'Bit 0' XOR'd with the result of the first XOR operation. Similarly, 'Bit 2' takes
+ ** the value of 'Bit 1' XOR'd with the result of the first XOR operation. All other bits in the CRC
+ ** shift register are shifted, such that 'Bit N' takes on the previous value of 'Bit N-1'.
+ **
+ ** NOTE: If the first XOR operation results in a '0', all other XOR operations retain the value of the
+ ** previous bit; and as such, can be ignored.
+ **
+ **                       Bit    Bit    Bit    Bit    Bit    Bit           Bit           Bit
+ ** CRC Shift register:   |7| << |6| << |5| << |4| << |3| << |2| << XOR << |1| << XOR << |0|
+ **                        |                                         ^             ^      ^
+ **                        V                                         |             |      |
+ ** Data IN (MSB 1st) ->> XOR -------------------------------------------------------------
+ **
+ **
+ ** @param  data_bytes  Pointer to first element in the data array
+ ** @param  num_bytes   Number of bytes (between 1 and 4) used in CRC calculation
+ ** @return Calculated CRC byte
+ */
+static uint8_t CRC(const uint8_t data_bytes[], uint8_t num_bytes) {
+    /* Check that "num_bytes" is between 1 and 4 */
+    assert((num_bytes >= 1) && (num_bytes <= 4));
+
+    /* Check that "data_bytes" is not a null pointer */
+    assert(data_bytes != NULL);
+
+    /* NOTE:
+     * Using "uint_fast8_t" types here instead of "uint8_t" to avoid unnecessary
+     * implicit type conversions. Reference this E2E thread for additional printf:
+     * https://e2e.ti.com/support/microcontrollers/msp430/f/166/t/679200
+     */
+    uint_fast8_t crc        = 0xFFu;        /* Initial value of crc register     */
+    bool crcMSb;                            /* Most significant bit of crc byte  */
+    uint_fast8_t poly       = 0x07u;        /* CRC polynomial byte               */
+    uint_fast8_t shift_by   = 0u;           /* Intermediate variable             */
+    uint32_t data           = 0u;           /* Data storage variable             */
+    uint32_t msbMask        = 0x80000000u;  /* Points to the next data bit       */
+    bool dataMSb;                           /* Most significant bit of data int  */
+
+    /* Construct data word from data bytes */
+    uint_fast8_t i;
+    for (i = 0; i < num_bytes; i++)
+    {
+        shift_by = 8 * (num_bytes - i - 1);
+        data |= (((uint32_t) data_bytes[i]) << shift_by);
+    }
+
+    /* Determine the location of the first data byte */
+    shift_by = 8 * (4 - num_bytes);
+    msbMask >>= shift_by;
+
+    /* CRC algorithm */
+    while (msbMask > 0)
+    {
+        // Check MSB's of data and crc
+        dataMSb = (bool) (data & msbMask);
+        crcMSb  = (bool) (crc & 0x80u);
+
+        // Shift crc byte
+        crc <<= 1;
+
+        // Check if XOR operation of MSbs results in additional XOR operation
+        if (dataMSb ^ crcMSb)   { crc ^= poly; }
+
+        /* Shift MSb pointer */
+        msbMask >>= 1;
+    }
+
+    return (uint8_t) (crc & 0xFF);
+}
+
 // CONSTRUCTOR
 // #############################################################################
 ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE> *buff,
-    rtos::Semaphore *batches, rtos::Semaphore *end) {
+    rtos::Semaphore *p_batches)  {
 
     _spi    =   new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
     _nDRDY  =   new mbed::InterruptIn(pins.nDRDY);
@@ -74,14 +156,11 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     _nRESET =   new mbed::DigitalOut(pins.nRESET, HIGH);
 
     _buff       =   buff;
-    _batches    =   batches;
-    _end        =   end;
-    _timeout    =   new mbed::Timeout();
+    _p_batches  =   p_batches;
 
     _lock   =   new rtos::Semaphore(1);
 
     _new_conv   =   new rtos::Semaphore(0);
-    _new_batch  =   new rtos::Semaphore(0);
     _switch_inp =   new rtos::Semaphore(0);
     _thread     =   new rtos::Thread(osPriorityRealtime, 1024);
     _thread->start(callback(this, &ADS125H02::task));
@@ -175,7 +254,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     this->set_gain(DEFAULT_GAIN);
     this->set_data_rate(DEFAULT_DR);
     this->set_reading_mode(DEFAULT_MODE);
-    this->set_samples(0);
+    set_nsamples(0);
 }
 // #############################################################################
 
@@ -188,10 +267,8 @@ ADS125H02::~ADS125H02() {
     delete _nCS2;
     delete _START;
     delete _nRESET;
-    delete _timeout;
     delete _lock;
     delete _new_conv;
-    delete _new_batch;
     delete _switch_inp;
     delete _thread;
 }
@@ -254,7 +331,7 @@ bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
             /* Build TX array */
             tx_buff[0] = OPCODE_OFSCAL;
             tx_buff[1] = DONT_CARE;
-            tx_buff[2] = this->compute_crc(tx_buff, 2);    /* Compute CRC-2 */
+            tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
             tx_buff[3] = 0x00;
 
             /* SPI send & receive */
@@ -381,11 +458,11 @@ uint32_t ADS125H02::get_reading_mode() {
 }
 
 
-bool ADS125H02::set_samples(uint32_t samples) {
+bool ADS125H02::set_nsamples(uint32_t nsamples) {
     bool ret = false;
 
     if(_lock->try_acquire() == true) {
-        _samples = samples;
+        _nsamples = nsamples;
         ret = true;
 
         _lock->release();
@@ -394,8 +471,8 @@ bool ADS125H02::set_samples(uint32_t samples) {
     return ret;
 }
 
-uint32_t ADS125H02::get_samples() {
-    return _samples;
+uint32_t ADS125H02::get_nsamples() {
+    return _nsamples;
 }
 // #############################################################################
 
@@ -413,7 +490,7 @@ uint8_t ADS125H02::read_single_reg(uint8_t addr) {
     /* Build TX array */
     tx_buff[0] = OPCODE_RREG + (addr & 0x1F);
     tx_buff[1] = DONT_CARE;
-    tx_buff[2] = this->compute_crc(tx_buff, 2);    /* Compute CRC-2 */
+    tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
     tx_buff[3] = 0x00;
     tx_buff[4] = 0x00;
     tx_buff[5] = 0x00;
@@ -472,7 +549,7 @@ void ADS125H02::write_single_reg(uint8_t addr, uint8_t data) {
     /* Build TX array */
     tx_buff[0] = OPCODE_WREG + (addr & 0x1F);
     tx_buff[1] = data;
-    tx_buff[2] = this->compute_crc(tx_buff, 2);    /* Compute CRC-2 */
+    tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
     tx_buff[3] = 0;
 
     /* Select which /CSx pin to set low */
@@ -509,87 +586,6 @@ void ADS125H02::write_multiple_regs(uint8_t addr, uint8_t count,
     }
 }
 
-/*
- ** Calculates the 8-bit CRC for data words, up to 4 bytes
- **
- ** NOTE: This calculation is shown as an example and is not optimized for speed.
- ** On a TM4C1294NCPDT, operating with a 120 MHz system clock, this function's
- ** execution time is between 5-10 us.
- **
- **
- ** --- CRC Calculation Description ---
- ** The CRC shift register is initialized to 0xFF and all data is shifted in MSB first, as shown in the
- ** diagram below. 'Bit 7' of the CRC shifted register is XOR'd with the next data bit and the result
- ** is placed into 'Bit 0' of shift register and also used in additional XOR operations. 'Bit 1' takes
- ** the value of 'Bit 0' XOR'd with the result of the first XOR operation. Similarly, 'Bit 2' takes
- ** the value of 'Bit 1' XOR'd with the result of the first XOR operation. All other bits in the CRC
- ** shift register are shifted, such that 'Bit N' takes on the previous value of 'Bit N-1'.
- **
- ** NOTE: If the first XOR operation results in a '0', all other XOR operations retain the value of the
- ** previous bit; and as such, can be ignored.
- **
- **                       Bit    Bit    Bit    Bit    Bit    Bit           Bit           Bit
- ** CRC Shift register:   |7| << |6| << |5| << |4| << |3| << |2| << XOR << |1| << XOR << |0|
- **                        |                                         ^             ^      ^
- **                        V                                         |             |      |
- ** Data IN (MSB 1st) ->> XOR -------------------------------------------------------------
- **
- **
- ** @param  data_bytes  Pointer to first element in the data array
- ** @param  num_bytes   Number of bytes (between 1 and 4) used in CRC calculation
- ** @return Calculated CRC byte
- */
-uint8_t ADS125H02::compute_crc(const uint8_t data_bytes[], uint8_t num_bytes) {
-    /* Check that "num_bytes" is between 1 and 4 */
-    assert((num_bytes >= 1) && (num_bytes <= 4));
-
-    /* Check that "data_bytes" is not a null pointer */
-    assert(data_bytes != NULL);
-
-    /* NOTE:
-     * Using "uint_fast8_t" types here instead of "uint8_t" to avoid unnecessary
-     * implicit type conversions. Reference this E2E thread for additional printf:
-     * https://e2e.ti.com/support/microcontrollers/msp430/f/166/t/679200
-     */
-    uint_fast8_t crc        = 0xFFu;        /* Initial value of crc register     */
-    bool crcMSb;                            /* Most significant bit of crc byte  */
-    uint_fast8_t poly       = 0x07u;        /* CRC polynomial byte               */
-    uint_fast8_t shift_by   = 0u;           /* Intermediate variable             */
-    uint32_t data           = 0u;           /* Data storage variable             */
-    uint32_t msbMask        = 0x80000000u;  /* Points to the next data bit       */
-    bool dataMSb;                           /* Most significant bit of data int  */
-
-    /* Construct data word from data bytes */
-    uint_fast8_t i;
-    for (i = 0; i < num_bytes; i++)
-    {
-        shift_by = 8 * (num_bytes - i - 1);
-        data |= (((uint32_t) data_bytes[i]) << shift_by);
-    }
-
-    /* Determine the location of the first data byte */
-    shift_by = 8 * (4 - num_bytes);
-    msbMask >>= shift_by;
-
-    /* CRC algorithm */
-    while (msbMask > 0)
-    {
-        // Check MSB's of data and crc
-        dataMSb = (bool) (data & msbMask);
-        crcMSb  = (bool) (crc & 0x80u);
-
-        // Shift crc byte
-        crc <<= 1;
-
-        // Check if XOR operation of MSbs results in additional XOR operation
-        if (dataMSb ^ crcMSb)   { crc ^= poly; }
-
-        /* Shift MSb pointer */
-        msbMask >>= 1;
-    }
-
-    return (uint8_t) (crc & 0xFF);
-}
 
 void ADS125H02::switch_input() {
     if(_input == ADS125H02::MUX_AIN0_AINCOM) {
@@ -617,11 +613,12 @@ void ADS125H02::new_conv_isr() {
     _counter++;
 
     if(_counter % ADS125H02_BATCH_SIZE == 0) {
-        _new_batch->release();
+        _p_batches->release();
     }
 
-    if(_samples > 0 && _counter == _samples) {
-        this->stop();
+    if(_nsamples > 0 && _counter == _nsamples) {
+        _p_batches->release();
+        stop();
     }
 
     if(_reading_mode == ADS125H02::MULTIPLEXED) {
@@ -635,11 +632,6 @@ void ADS125H02::new_conv_isr() {
     _new_conv->release();
 }
 
-void ADS125H02::timeout_isr() {
-    _end->release();
-    _batches->release();
-}
-
 /*
  ** Reads the latest conversion
  ** 
@@ -649,15 +641,11 @@ void ADS125H02::timeout_isr() {
  */
 void ADS125H02::task() {
     while(true) {
-        uint8_t tx_buff[8] = {0}, rx_buff[8] = {0};
         int32_t counts;
+        uint8_t rx_buff[8] = {0};
+        const uint8_t tx_buff[8] = {OPCODE_RDATA, DONT_CARE, CRC(tx_buff, 2)};
 
         _new_conv->acquire();
-
-        /* Build TX array */
-        tx_buff[0] = OPCODE_RDATA;
-        tx_buff[1] = DONT_CARE;
-        tx_buff[2] = compute_crc(tx_buff, 2);    /* Compute 2-byte CRC */
 
         /* SPI send & receive */
         /* Select which /CSx pin to set low */
@@ -687,14 +675,10 @@ void ADS125H02::task() {
 
         // printf("%08X ", counts);
 
-        assert(_buff->full() == false);
-        _buff->push(&counts, 1);
-
-        if(_new_batch->try_acquire() == true) {
-            _batches->release();
+        if(_buff->full()) {
+            stop();
         } else {
-            _timeout->detach();
-            _timeout->attach(callback(this, &ADS125H02::timeout_isr), TIMEOUT);
+            _buff->push(&counts, 1);
         }
 
         // Multiplexed mode

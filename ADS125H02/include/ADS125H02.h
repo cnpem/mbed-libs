@@ -41,8 +41,8 @@
 
 #include "ADS125H02_TI.h"
 
-#define ADS125H02_BUFF_SIZE     1500
-#define ADS125H02_BATCH_SIZE    100
+#define ADS125H02_BUFF_SIZE     2400
+#define ADS125H02_BATCH_SIZE    240
 
 /*! @class
  *  @brief  Class intended to expose ADS125H02's API
@@ -131,7 +131,7 @@ class ADS125H02 {
          */
         ADS125H02(ADS125H02::pins_t pins,
             mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE> *buff,
-            rtos::Semaphore *batches, rtos::Semaphore *end);
+            rtos::Semaphore *p_batches);
 
         /*! Destructor
          */
@@ -246,16 +246,16 @@ class ADS125H02 {
          *  NOTE:   This method will fail if this object is currently
          *          performing another task.
          *
-         * @param   samples number of samples to be setted
+         * @param   nsamples    number of samples to be setted
          * @return  'true' if success, 'false' otherwise
          */
-        bool set_samples(uint32_t samples);
+        bool set_nsamples(uint32_t nsamples);
 
-        /*! Gets number of samples
+        /*! Reads the setted number of samples
          *
          *  @return  setted number of samples
          */
-        uint32_t get_samples();
+        uint32_t get_nsamples();
 
     private:
         mbed::SPI                               	*_spi;
@@ -269,18 +269,15 @@ class ADS125H02 {
         ADS125H02::input_t                      	_input;
         ADS125H02::data_rate_t                  	_data_rate;
         ADS125H02::reading_mode_t                   _reading_mode;
-        uint32_t                                	_samples;
-        uint32_t                                	_counter;
+        uint32_t _nsamples;
+        uint32_t _counter;
 
         mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE>    *_buff;
-        rtos::Semaphore                         	*_batches;
-        rtos::Semaphore                         	*_end;
-        mbed::Timeout                           	*_timeout;
+        rtos::Semaphore *_p_batches;
 
         rtos::Semaphore                         	*_lock;
 
         rtos::Semaphore                         	*_new_conv;
-        rtos::Semaphore                         	*_new_batch;
         rtos::Semaphore                         	*_switch_inp;
         rtos::Thread                            	*_thread;
 
@@ -291,12 +288,9 @@ class ADS125H02 {
         void write_multiple_regs(uint8_t addr, uint8_t count,
             const uint8_t *data);
 
-        /// TODO: Is this the best choice?
-        uint8_t compute_crc(const uint8_t data_bytes[], uint8_t num_bytes);
         void switch_input();
 
         void new_conv_isr();
-        void timeout_isr();
 
         void task();
 };
