@@ -13,8 +13,7 @@
 #define ADS125H02_BUFF_SIZE     2400
 #define ADS125H02_BATCH_SIZE    240
 
-/*! @class
- *  @brief  Class intended to expose ADS125H02's API
+/* Class exposing ADS125H02 functionalities
  */
 class ADS125H02 {
     public:
