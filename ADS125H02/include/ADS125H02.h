@@ -17,8 +17,7 @@
  */
 class ADS125H02 {
   public:
-    /*! @struct
-     *  @brief  Struct containing ADS125H02 pins
+    /* Pins
      */
     struct pins_t {
       PinName nCS1;
