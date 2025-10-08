@@ -194,10 +194,10 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     // initRegisterMap[REG_ADDR_STATUS2]       =   STATUS2_CLEAR;  /* NOTE: This a non-default setting */
 
     /* (OPTIONAL) Write to all registers */
-    // this->write_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, initRegisterMap);
+    // this->_write_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, initRegisterMap);
 
     /* (OPTIONAL) Read back all registers */
-    // this->read_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, NULL);
+    // this->_read_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, NULL);
 
     /* (OPTIONAL) Check STATUS register for faults */
     // assert(_read_single_reg(REG_ADDR_STATUS0) == ?);
@@ -465,27 +465,22 @@ uint8_t ADS125H02::_read_single_reg(uint8_t addr) {
     return rx_buff[4];
 }
 
-/*
-** Reads a group of registers starting at the given address
-**
-** NOTE:    For simplicity, this implementation calls '_read_single_reg' in a  
-**          for loop and will toggle /CS1 between each RREG command. This is
-**          slightly slower than holding /CS1 low, but ensures that SPI gets
-**          reset between commands.
-**
-** @param  addr    Register address from which we start reading
-** @param  count   Number of registers we want to read
-** @param  data    Pointer to a location in memory to store register data
-*/
-void ADS125H02::read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data) {
-    /* Validate input parameters */
-    assert(count > 0);
-    assert((addr + count) <= NUM_REGISTERS);
-    assert(data != NULL);
+/* Reads a group of registers starting at the given address
+ *
+ * For simplicity, this implementation calls '_read_single_reg' in a for loop
+ * and will toggle /CS1 between each RREG command. This is slightly slower than
+ * holding /CS1 low, but ensures that SPI gets reset between commands.
+ */
+void ADS125H02::_read_multiple_regs(uint8_t addr, uint8_t count,
+  uint8_t *data) {
+  /* Validate input parameters */
+  assert(count > 0);
+  assert((addr + count) <= NUM_REGISTERS);
+  assert(data != NULL);
 
-    for(uint8_t i = 0; i < count; i++) {
-        data[i] = _read_single_reg(i + addr);
-    }
+  for(uint8_t i = 0; i < count; i++) {
+    data[i] = _read_single_reg(i + addr);
+  }
 }
 
 /* Writes data to a single register at the given address
@@ -515,27 +510,20 @@ void ADS125H02::_write_single_reg(uint8_t addr, uint8_t data) {
     wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
 }
 
-/*
-** Writes to a group of registers starting at the given address
-**
-** NOTE:    For simplicity, this implementation calls '_write_single_reg' in a 
-**          for loop and will toggle /CS1 between each WREG command. This is 
-**          slightly slower than holding /CS1 low but ensures that SPI gets 
-**          reset between commands.
-**
-** @param   addr    Register address from which we start writing
-** @param   count   Number of registers we want to write
-** @param   data    Pointer to array of values to write (array must map 1-to-1
-**                  with the device registers)
-*/
-void ADS125H02::write_multiple_regs(uint8_t addr, uint8_t count,
-    const uint8_t  *data) {
-    assert(count > 0);
-    assert((addr + count) <= NUM_REGISTERS);
+/* Writes to a group of registers starting at the given address
+ *
+ * For simplicity, this implementation calls '_write_single_reg' in a for loop
+ * and will toggle /CS1 between each WREG command. This is slightly slower than
+ * holding /CS1 low but ensures that SPI gets reset between commands.
+ */
+void ADS125H02::_write_multiple_regs(uint8_t addr, uint8_t count,
+  const uint8_t  *data) {
+  assert(count > 0);
+  assert((addr + count) <= NUM_REGISTERS);
 
-    for(uint8_t i = 0; i < count; i++) {
-        _write_single_reg(addr + i, data[i]);
-    }
+  for(uint8_t i = 0; i < count; i++) {
+    _write_single_reg(addr + i, data[i]);
+  }
 }
 
 /* nDRDY falling edge ISR */
