@@ -59,27 +59,26 @@ class ADS125H02 {
       GAIN_128    = MODE4_GAIN_128
     };
 
-    /*! @enum
-     *  @brief  Enumeration containing ADS125H02 options for data rate
+    /* Data rate options
      */
     enum data_rate_t {
-      DR_2_5_SPS  	=	MODE0_DR_2_5_SPS,
-      DR_5_SPS    	=	MODE0_DR_5_SPS,
-      DR_10_SPS   	=	MODE0_DR_10_SPS,
-      DR_16_6_SPS 	=	MODE0_DR_16_6_SPS,
-      DR_20_SPS   	=	MODE0_DR_20_SPS,
-      DR_50_SPS   	=	MODE0_DR_50_SPS,
-      DR_60_SPS   	=	MODE0_DR_60_SPS,
-      DR_100_SPS  	=	MODE0_DR_100_SPS,
-      DR_400_SPS  	=	MODE0_DR_400_SPS,
-      DR_1200_SPS 	=	MODE0_DR_1200_SPS,
-      DR_2400_SPS 	=	MODE0_DR_2400_SPS,
-      DR_4800_SPS 	=	MODE0_DR_4800_SPS,
-      DR_7200_SPS 	=	MODE0_DR_7200_SPS,
-      DR_14400_SPS	=	MODE0_DR_14400_SPS,
-      DR_19200_SPS	=	MODE0_DR_19200_SPS,
-      DR_25600_SPS	=	MODE0_DR_25600_SPS,
-      DR_40000_SPS    =	MODE0_DR_40000_SPS
+      DR_2_5_SPS    = MODE0_DR_2_5_SPS,
+      DR_5_SPS      = MODE0_DR_5_SPS,
+      DR_10_SPS     = MODE0_DR_10_SPS,
+      DR_16_6_SPS   = MODE0_DR_16_6_SPS,
+      DR_20_SPS     = MODE0_DR_20_SPS,
+      DR_50_SPS     = MODE0_DR_50_SPS,
+      DR_60_SPS     = MODE0_DR_60_SPS,
+      DR_100_SPS    = MODE0_DR_100_SPS,
+      DR_400_SPS    = MODE0_DR_400_SPS,
+      DR_1200_SPS   = MODE0_DR_1200_SPS,
+      DR_2400_SPS   = MODE0_DR_2400_SPS,
+      DR_4800_SPS   = MODE0_DR_4800_SPS,
+      DR_7200_SPS   = MODE0_DR_7200_SPS,
+      DR_14400_SPS  = MODE0_DR_14400_SPS,
+      DR_19200_SPS  = MODE0_DR_19200_SPS,
+      DR_25600_SPS  = MODE0_DR_25600_SPS,
+      DR_40000_SPS  = MODE0_DR_40000_SPS
     };
 
     /*! @enum
