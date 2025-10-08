@@ -30,17 +30,16 @@ class ADS125H02 {
       PinName nRESET;
     };
 
-    /*! @enum
-     *  @brief  Enumeration containing ADS125H02 options for input mux
+    /* Input options
      */
     enum input_t {
-      MUX_AIN1_AIN0   =   MODE4_MUX_AIN1_AIN0,
-      MUX_AIN0_AIN1   =   MODE4_MUX_AIN0_AIN1,
-      MUX_AIN1_AINCOM =   MODE4_MUX_AIN1_AINCOM,
-      MUX_AIN0_AINCOM =   MODE4_MUX_AIN0_AINCOM,
-      MUX_HV_SUPPLY   =   MODE4_MUX_HV_SUPPLY,
-      MUX_INT_SHORT   =   MODE4_MUX_INT_SHORT,
-      MUX_TEMP_SENSE  =   MODE4_MUX_TEMP_SENSE
+      MUX_AIN1_AIN0   = MODE4_MUX_AIN1_AIN0,
+      MUX_AIN0_AIN1   = MODE4_MUX_AIN0_AIN1,
+      MUX_AIN1_AINCOM = MODE4_MUX_AIN1_AINCOM,
+      MUX_AIN0_AINCOM = MODE4_MUX_AIN0_AINCOM,
+      MUX_HV_SUPPLY   = MODE4_MUX_HV_SUPPLY,
+      MUX_INT_SHORT   = MODE4_MUX_INT_SHORT,
+      MUX_TEMP_SENSE  = MODE4_MUX_TEMP_SENSE
     };
 
     /*! @enum
