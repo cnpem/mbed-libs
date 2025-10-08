@@ -370,26 +370,40 @@ ADS125H02::input_t ADS125H02::get_input() {
 }
 
 bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
-    bool ret = false;
+  bool ret = false;
 
-    if(_lock->try_acquire() == true) {
-        uint8_t config;
+  if(_lock->try_acquire()) {
+    uint8_t cfg;
 
-        config = this->read_single_reg(REG_ADDR_MODE4) & ~MODE4_GAIN_MASK;
-        config |= gain;
-        this->write_single_reg(REG_ADDR_MODE4, config);
+    cfg = this->read_single_reg(REG_ADDR_MODE4) & ~MODE4_GAIN_MASK;
+    cfg |= gain;
+    this->write_single_reg(REG_ADDR_MODE4, cfg);
 
-        _gain = gain;
-        ret = true;
+    /* Updates software copy */
+    _gain = (ADS125H02::gain_t)(this->read_single_reg(REG_ADDR_MODE4) &
+                                MODE4_GAIN_MASK);
 
-        _lock->release();
-    }
+    ret = true;
 
-    return ret;
+    _lock->release();
+  }
+
+  return ret;
 }
 
 ADS125H02::gain_t ADS125H02::get_gain() {
-    return _gain;
+  /* Tries to read configuration from ADC registers.
+   * If it's locked, return the software copy instead.
+   */
+
+  if(_lock->try_acquire()) {
+    _gain = (ADS125H02::gain_t)(this->read_single_reg(REG_ADDR_MODE4) &
+                                MODE4_GAIN_MASK);
+
+    _lock->release();
+  }
+
+  return _gain;
 }
 
 bool ADS125H02::set_data_rate(ADS125H02::data_rate_t dr) {

@@ -148,19 +148,17 @@ class ADS125H02 {
      */
     ADS125H02::input_t get_input();
 
-    /*! Sets PGA gain
+    /* Sets PGA gain
      *
-     *  NOTE:   This method will fail if this object is currently
-     *          performing another task.
-     *
-     *  @param   gain    gain to be setted
-     *  @return  'true' if success, 'false' otherwise
+     * This method will fail if this object is performing another task that
+     * requires locking.
      */
     bool set_gain(ADS125H02::gain_t gain);
 
-    /*! Gets PGA gain
+    /* Gets PGA gain
      *
-     *  @return  setted PGA gain
+     * Tries to read configuration from ADC registers. If it's locked, return
+     * the software copy instead.
      */
     ADS125H02::gain_t get_gain();
 
@@ -223,9 +221,9 @@ class ADS125H02 {
     mbed::DigitalOut                        	*_START;
     mbed::DigitalOut                        	*_nRESET;
 
-    ADS125H02::input_t _input;
+    ADS125H02::gain_t   _gain;
+    ADS125H02::input_t  _input;
 
-    ADS125H02::gain_t                       	_gain;
     ADS125H02::data_rate_t                  	_data_rate;
     ADS125H02::reading_mode_t                   _reading_mode;
     uint32_t _nsamples;
