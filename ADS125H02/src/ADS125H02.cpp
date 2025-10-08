@@ -332,36 +332,41 @@ bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
     return ret;
 }
 
-bool ADS125H02::set_input(ADS125H02::input_t inp) {
-    bool ret = false;
+bool ADS125H02::set_input(ADS125H02::input_t input) {
+  bool ret = false;
 
-    if(_lock->try_acquire() == true) {
-        uint8_t config;
+  if(_lock->try_acquire()) {
+    uint8_t cfg;
 
-        config = this->read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK;
-        config |= inp;
-        this->write_single_reg(REG_ADDR_MODE4, config);
+    cfg = this->read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK;
+    cfg |= input;
+    this->write_single_reg(REG_ADDR_MODE4, cfg);
 
-        _input = inp;
-        ret = true;
+    /* Updates software copy */
+    _input = (ADS125H02::input_t)(this->read_single_reg(REG_ADDR_MODE4) &
+                                  MODE4_MUX_MASK);
 
-        _lock->release();
-    }
+    ret = true;
 
-    return ret;
+    _lock->release();
+  }
+
+  return ret;
 }
 
-bool ADS125H02::get_input(ADS125H02::input_t *inp) {
-    bool ret = false;
+ADS125H02::input_t ADS125H02::get_input() {
+  /* Tries to read configuration from ADC registers.
+   * If it's locked, return the software copy instead.
+   */
 
-    if(_lock->try_acquire() == true) {
-        *inp = _input;
-        ret = true;
+  if(_lock->try_acquire()) {
+    _input = (ADS125H02::input_t)(this->read_single_reg(REG_ADDR_MODE4) &
+                                  MODE4_MUX_MASK);
 
-        _lock->release();
-    }
+    _lock->release();
+  }
 
-    return ret;
+  return _input;
 }
 
 bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
