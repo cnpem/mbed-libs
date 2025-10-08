@@ -42,22 +42,21 @@ class ADS125H02 {
       MUX_TEMP_SENSE  = MODE4_MUX_TEMP_SENSE
     };
 
-    /*! @enum
-     *  @brief  Enumeration containing ADS125H02 options for PGA gain 
+    /* PGA gain options
      */
     enum gain_t {
-      GAIN_0P125  =   MODE4_GAIN_0P125,
-      GAIN_0P1875 =   MODE4_GAIN_0P1875,
-      GAIN_0P25   =   MODE4_GAIN_0P25,
-      GAIN_0P5    =   MODE4_GAIN_0P5,
-      GAIN_1      =   MODE4_GAIN_1,
-      GAIN_2      =   MODE4_GAIN_2,
-      GAIN_4      =   MODE4_GAIN_4,
-      GAIN_8      =   MODE4_GAIN_8,
-      GAIN_16     =   MODE4_GAIN_16,
-      GAIN_32     =   MODE4_GAIN_32,
-      GAIN_64     =   MODE4_GAIN_64,
-      GAIN_128    =   MODE4_GAIN_128
+      GAIN_0P125  = MODE4_GAIN_0P125,
+      GAIN_0P1875 = MODE4_GAIN_0P1875,
+      GAIN_0P25   = MODE4_GAIN_0P25,
+      GAIN_0P5    = MODE4_GAIN_0P5,
+      GAIN_1      = MODE4_GAIN_1,
+      GAIN_2      = MODE4_GAIN_2,
+      GAIN_4      = MODE4_GAIN_4,
+      GAIN_8      = MODE4_GAIN_8,
+      GAIN_16     = MODE4_GAIN_16,
+      GAIN_32     = MODE4_GAIN_32,
+      GAIN_64     = MODE4_GAIN_64,
+      GAIN_128    = MODE4_GAIN_128
     };
 
     /*! @enum
