@@ -435,34 +435,34 @@ void ADS125H02::process_new_conv_evt() {
 // #############################################################################
 /* Reads content of a single register at the given address */
 uint8_t ADS125H02::_read_single_reg(uint8_t addr) {
-    /* Check that the register address is in range */
-    assert(addr < NUM_REGISTERS);
+  /* Check that the register address is in range */
+  assert(addr < NUM_REGISTERS);
 
-    uint8_t tx_buff[6], rx_buff[6] = {0};
+  uint8_t tx_buff[6], rx_buff[6] = {0};
 
-    /* Build TX array */
-    tx_buff[0] = OPCODE_RREG + (addr & 0x1F);
-    tx_buff[1] = DONT_CARE;
-    tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
-    tx_buff[3] = 0x00;
-    tx_buff[4] = 0x00;
-    tx_buff[5] = 0x00;
+  /* Build TX array */
+  tx_buff[0] = OPCODE_RREG + (addr & 0x1F);
+  tx_buff[1] = DONT_CARE;
+  tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
+  tx_buff[3] = 0x00;
+  tx_buff[4] = 0x00;
+  tx_buff[5] = 0x00;
 
-    /* SPI send & receive */
-    /* Select which /CSx pin to set low */
-    _p_nCS1->write(!(addr <= 0x0Fu));
-    _p_nCS2->write(!(addr >= 0x10u));
-    wait_ns(T_D_CSSC);  /* t_{d(CSSC)}  */
-    _p_spi->write((const char *)tx_buff, 6, (char *)rx_buff, 6);
+  /* SPI send & receive */
+  /* Select which /CSx pin to set low */
+  _p_nCS1->write(!(addr <= 0x0Fu));
+  _p_nCS2->write(!(addr >= 0x10u));
+  wait_ns(T_D_CSSC);  /* t_{d(CSSC)}  */
+  _p_spi->write((const char *)tx_buff, 6, (char *)rx_buff, 6);
 
-    _p_nCS1->write(HIGH);
-    _p_nCS2->write(HIGH);
-    wait_ns(T_D_SCCS);  /* t_{d(SCCS)}  */
+  _p_nCS1->write(HIGH);
+  _p_nCS2->write(HIGH);
+  wait_ns(T_D_SCCS);  /* t_{d(SCCS)}  */
 
-    /// TODO: CRC bytes from RREG response are ignored
-    
-    // printf("RREG: %02X\n", rx_buff[4]);
-    return rx_buff[4];
+  /// TODO: CRC bytes from RREG response are ignored
+
+  // printf("RREG: %02X\n", rx_buff[4]);
+  return rx_buff[4];
 }
 
 /* Reads a group of registers starting at the given address
@@ -488,26 +488,26 @@ void ADS125H02::_read_multiple_regs(uint8_t addr, uint8_t count,
  * NOTE: This command will be ignored if device registers are locked.
  */
 void ADS125H02::_write_single_reg(uint8_t addr, uint8_t data) {
-    /* Check that the register address is in range */
-    assert(addr < NUM_REGISTERS);
+  /* Check that the register address is in range */
+  assert(addr < NUM_REGISTERS);
 
-    uint8_t tx_buff[4], rx_buff[4] = {0};
+  uint8_t tx_buff[4], rx_buff[4] = {0};
 
-    /* Build TX array */
-    tx_buff[0] = OPCODE_WREG + (addr & 0x1F);
-    tx_buff[1] = data;
-    tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
-    tx_buff[3] = 0;
+  /* Build TX array */
+  tx_buff[0] = OPCODE_WREG + (addr & 0x1F);
+  tx_buff[1] = data;
+  tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
+  tx_buff[3] = 0;
 
-    /* Select which /CSx pin to set low */
-    /* SPI send & receive */
-    _p_nCS1->write(!(addr <= 0x0Fu));
-    _p_nCS2->write(!(addr >= 0x10u));
-    wait_ns(T_D_CSSC);    /* t_{d(CSSC)}  */
-    _p_spi->write((const char *)tx_buff, 4, (char *)rx_buff, 4);
-    _p_nCS1->write(HIGH);
-    _p_nCS2->write(HIGH);
-    wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
+  /* Select which /CSx pin to set low */
+  /* SPI send & receive */
+  _p_nCS1->write(!(addr <= 0x0Fu));
+  _p_nCS2->write(!(addr >= 0x10u));
+  wait_ns(T_D_CSSC);    /* t_{d(CSSC)}  */
+  _p_spi->write((const char *)tx_buff, 4, (char *)rx_buff, 4);
+  _p_nCS1->write(HIGH);
+  _p_nCS2->write(HIGH);
+  wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
 }
 
 /* Writes to a group of registers starting at the given address
