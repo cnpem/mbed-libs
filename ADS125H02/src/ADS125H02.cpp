@@ -15,7 +15,6 @@
 #define DEFAULT_INPUT   ADS125H02::MUX_AIN0_AINCOM
 #define DEFAULT_GAIN    ADS125H02::GAIN_1
 #define DEFAULT_DR      ADS125H02::DR_2400_SPS
-#define DEFAULT_MODE    ADS125H02::SINGLE_ENDED
 
 #define DONT_CARE       ((uint8_t) 0x00)
 
@@ -131,7 +130,6 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     _lock   =   new rtos::Semaphore(1);
 
     _new_conv   =   new rtos::Semaphore(0);
-    _switch_inp =   new rtos::Semaphore(0);
     _thread     =   new rtos::Thread(osPriorityRealtime, 1024);
     _thread->start(callback(this, &ADS125H02::task));
 
@@ -223,7 +221,6 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     this->set_input(DEFAULT_INPUT);
     this->set_gain(DEFAULT_GAIN);
     this->set_data_rate(DEFAULT_DR);
-    this->set_reading_mode(DEFAULT_MODE);
     set_nsamples(0);
 }
 // #############################################################################
@@ -239,7 +236,6 @@ ADS125H02::~ADS125H02() {
     delete _nRESET;
     delete _lock;
     delete _new_conv;
-    delete _switch_inp;
     delete _thread;
 }
 // #############################################################################
@@ -248,10 +244,6 @@ ADS125H02::~ADS125H02() {
 // #############################################################################
 bool ADS125H02::read() {//rtos::Semaphore *batches) {
     bool ret = true;
-
-    if(_reading_mode == ADS125H02::MULTIPLEXED) {
-        ret &= this->set_input(ADS125H02::MUX_AIN0_AINCOM);
-    }
 
     if(ret) {
         ret &= _lock->try_acquire();
@@ -443,24 +435,6 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
   return _data_rate;
 }
 
-bool ADS125H02::set_reading_mode(ADS125H02::reading_mode_t reading_mode) {
-    bool ret = false;
-
-    if(_lock->try_acquire() == true) {
-        _reading_mode = reading_mode;
-        ret = true;
-
-        _lock->release();
-    }
-
-    return ret;
-}
-
-uint32_t ADS125H02::get_reading_mode() {
-    return _reading_mode;
-}
-
-
 bool ADS125H02::set_nsamples(uint32_t nsamples) {
     bool ret = false;
 
@@ -586,23 +560,6 @@ void ADS125H02::write_multiple_regs(uint8_t addr, uint8_t count,
     }
 }
 
-
-void ADS125H02::switch_input() {
-    if(_input == ADS125H02::MUX_AIN0_AINCOM) {
-        _input = ADS125H02::MUX_AIN1_AINCOM;
-    } else {
-        _input = ADS125H02::MUX_AIN0_AINCOM;
-    }
-
-    _write_single_reg(REG_ADDR_MODE4,
-        ((_read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK) | _input));
-
-    _nDRDY->enable_irq();
-    _START->write(HIGH);
-    wait_ns(T_W_STH);   /* t_{w(STH)} */
-}
-
-
 /*
 ** NOTE:   This method is used as an ISR and is triggered by DRDY falling edge
 **         event.
@@ -619,14 +576,6 @@ void ADS125H02::new_conv_isr() {
     if(_nsamples > 0 && _counter == _nsamples) {
         _p_batches->release();
         stop();
-    }
-
-    if(_reading_mode == ADS125H02::MULTIPLEXED) {
-        _nDRDY->disable_irq();
-        _START->write(LOW);
-        //wait_ns(T_W_STL);   /* t_{w(STL)} */
-
-        _switch_inp->release();
     }
 
     _new_conv->release();
@@ -679,11 +628,6 @@ void ADS125H02::task() {
             stop();
         } else {
             _buff->push(&counts, 1);
-        }
-
-        // Multiplexed mode
-        if(_switch_inp->try_acquire() == true) {
-            this->switch_input();
         }
 
         sync.release();

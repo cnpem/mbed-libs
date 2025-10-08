@@ -81,14 +81,6 @@ class ADS125H02 {
       DR_40000_SPS  = MODE0_DR_40000_SPS
     };
 
-    /*! @enum
-     *  @brief  Enumeration containing ADS125H02 options for reading reading mode
-     */
-    enum reading_mode_t {
-      SINGLE_ENDED,
-      MULTIPLEXED
-    };
-
     /*! Constructor
      *  @param  pins    pins attribution
      *  @param  buff    buffer where readings will be written
@@ -175,25 +167,6 @@ class ADS125H02 {
      */
     ADS125H02::data_rate_t get_data_rate();
 
-    /*! Sets reading mode
-     *
-     *  NOTE:   This method will fail if this object is currently
-     *          performing another task.
-     *
-     *  NOTE:   If reading mode is ADS125H02::MULTIPLEXED, this method
-     *          overrides the setted input.
-     *
-     * @param   reading_mode    reading mode to be setted
-     * @return  'true' if success, 'false' otherwise
-     */
-    bool set_reading_mode(ADS125H02::reading_mode_t reading_mode);
-
-    /*! Gets reading mode
-     *
-     *  @return  setted reading mode
-     */
-    uint32_t get_reading_mode();
-
     /*! Sets number of samples
      *
      *  NOTE:   This method will fail if this object is currently
@@ -222,7 +195,6 @@ class ADS125H02 {
     ADS125H02::gain_t       _gain;
     ADS125H02::input_t      _input;
 
-    ADS125H02::reading_mode_t                   _reading_mode;
     uint32_t _nsamples;
     uint32_t _counter;
 
@@ -232,7 +204,6 @@ class ADS125H02 {
     rtos::Semaphore                         	*_lock;
 
     rtos::Semaphore                         	*_new_conv;
-    rtos::Semaphore                         	*_switch_inp;
     rtos::Thread                            	*_thread;
 
     uint8_t _read_single_reg(uint8_t addr);
@@ -241,8 +212,6 @@ class ADS125H02 {
     void read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data);
     void write_multiple_regs(uint8_t addr, uint8_t count,
         const uint8_t *data);
-
-    void switch_input();
 
     void new_conv_isr();
 
