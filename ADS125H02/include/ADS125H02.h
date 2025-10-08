@@ -235,10 +235,10 @@ class ADS125H02 {
     rtos::Semaphore                         	*_switch_inp;
     rtos::Thread                            	*_thread;
 
-    uint8_t read_single_reg(uint8_t addr);
+    uint8_t _read_single_reg(uint8_t addr);
+    void    _write_single_reg(uint8_t addr, uint8_t data);
 
     void read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data);
-    void write_single_reg(uint8_t addr, uint8_t data);
     void write_multiple_regs(uint8_t addr, uint8_t count,
         const uint8_t *data);
 

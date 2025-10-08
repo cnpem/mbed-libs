@@ -162,7 +162,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     wait_ns(T_W_RSTL);   /* t_{w(RSTL)}, prob. unnecessary */
 
     // Checks if Device ID is correct
-    assert((this->read_single_reg(REG_ADDR_ID) & ID_DEV_ID_MASK) == ID_DEV_ADS125H02);
+    assert((_read_single_reg(REG_ADDR_ID) & ID_DEV_ID_MASK) == ID_DEV_ADS125H02);
 
     /* (REQUIRED) NO SPI COMMANDS ARE ALLOWED PRIOR TO nDRDY RISING EDGE!
      * In case the MCU cannot monitor the nDRDY rising edge during startup,
@@ -205,17 +205,17 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     // this->read_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, NULL);
 
     /* (OPTIONAL) Check STATUS register for faults */
-    // assert(this->read_single_reg(REG_ADDR_STATUS0) == ?);
+    // assert(_read_single_reg(REG_ADDR_STATUS0) == ?);
 
     /* Sets REFP0 and REFN0 as voltage references */
     uint8_t conf = REF_DEFAULT & ~(REF_RMUXP_MASK | REF_RMUXN_MASK);
     conf |= (REF_RMUXP_REFP0 | REF_RMUXN_REFN0);
-    this->write_single_reg(REG_ADDR_REF, conf);
+    _write_single_reg(REG_ADDR_REF, conf);
 
     /* Configures SINC4 as the digital filter */
     conf = MODE0_DEFAULT & ~(MODE0_FILTER_MASK);
     conf |= MODE0_SINC4;
-    this->write_single_reg(REG_ADDR_MODE0, conf);
+    _write_single_reg(REG_ADDR_MODE0, conf);
 
     _nDRDY->disable_irq();
     _nDRDY->fall(callback(this, &ADS125H02::new_conv_isr));
@@ -338,12 +338,12 @@ bool ADS125H02::set_input(ADS125H02::input_t input) {
   if(_lock->try_acquire()) {
     uint8_t cfg;
 
-    cfg = this->read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK;
+    cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK;
     cfg |= input;
-    this->write_single_reg(REG_ADDR_MODE4, cfg);
+    _write_single_reg(REG_ADDR_MODE4, cfg);
 
     /* Updates software copy */
-    _input = (ADS125H02::input_t)(this->read_single_reg(REG_ADDR_MODE4) &
+    _input = (ADS125H02::input_t)(_read_single_reg(REG_ADDR_MODE4) &
                                   MODE4_MUX_MASK);
 
     ret = true;
@@ -360,7 +360,7 @@ ADS125H02::input_t ADS125H02::get_input() {
    */
 
   if(_lock->try_acquire()) {
-    _input = (ADS125H02::input_t)(this->read_single_reg(REG_ADDR_MODE4) &
+    _input = (ADS125H02::input_t)(_read_single_reg(REG_ADDR_MODE4) &
                                   MODE4_MUX_MASK);
 
     _lock->release();
@@ -375,12 +375,12 @@ bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
   if(_lock->try_acquire()) {
     uint8_t cfg;
 
-    cfg = this->read_single_reg(REG_ADDR_MODE4) & ~MODE4_GAIN_MASK;
+    cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_GAIN_MASK;
     cfg |= gain;
-    this->write_single_reg(REG_ADDR_MODE4, cfg);
+    _write_single_reg(REG_ADDR_MODE4, cfg);
 
     /* Updates software copy */
-    _gain = (ADS125H02::gain_t)(this->read_single_reg(REG_ADDR_MODE4) &
+    _gain = (ADS125H02::gain_t)(_read_single_reg(REG_ADDR_MODE4) &
                                 MODE4_GAIN_MASK);
 
     ret = true;
@@ -397,7 +397,7 @@ ADS125H02::gain_t ADS125H02::get_gain() {
    */
 
   if(_lock->try_acquire()) {
-    _gain = (ADS125H02::gain_t)(this->read_single_reg(REG_ADDR_MODE4) &
+    _gain = (ADS125H02::gain_t)(_read_single_reg(REG_ADDR_MODE4) &
                                 MODE4_GAIN_MASK);
 
     _lock->release();
@@ -412,13 +412,13 @@ bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
   if(_lock->try_acquire()) {
     uint8_t cfg;
 
-    cfg = this->read_single_reg(REG_ADDR_MODE0) & ~MODE0_DR_MASK;
+    cfg = _read_single_reg(REG_ADDR_MODE0) & ~MODE0_DR_MASK;
     cfg |= data_rate;
-    this->write_single_reg(REG_ADDR_MODE0, cfg);
+    _write_single_reg(REG_ADDR_MODE0, cfg);
 
     /* Updates software copy */
-    _data_rate = (ADS125H02::data_rate_t)(this->read_single_reg(REG_ADDR_MODE4)
-                                          & MODE0_DR_MASK);
+    _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE4) &
+                                          MODE0_DR_MASK);
 
     ret = true;
 
@@ -434,8 +434,8 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
    */
 
   if(_lock->try_acquire()) {
-    _data_rate = (ADS125H02::data_rate_t)(this->read_single_reg(REG_ADDR_MODE4)
-                                          & MODE0_DR_MASK);
+    _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE4) &
+                                          MODE0_DR_MASK);
 
     _lock->release();
   }
@@ -481,10 +481,8 @@ uint32_t ADS125H02::get_nsamples() {
 
 // PRIVATE METHODS
 // #############################################################################
-/*
-** Reads content of a single register at the given address
-*/
-uint8_t ADS125H02::read_single_reg(uint8_t addr) {
+/* Reads content of a single register at the given address */
+uint8_t ADS125H02::_read_single_reg(uint8_t addr) {
     /* Check that the register address is in range */
     assert(addr < NUM_REGISTERS);
 
@@ -518,7 +516,7 @@ uint8_t ADS125H02::read_single_reg(uint8_t addr) {
 /*
 ** Reads a group of registers starting at the given address
 **
-** NOTE:    For simplicity, this implementation calls 'read_single_reg' in a  
+** NOTE:    For simplicity, this implementation calls '_read_single_reg' in a  
 **          for loop and will toggle /CS1 between each RREG command. This is
 **          slightly slower than holding /CS1 low, but ensures that SPI gets
 **          reset between commands.
@@ -534,16 +532,15 @@ void ADS125H02::read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data) {
     assert(data != NULL);
 
     for(uint8_t i = 0; i < count; i++) {
-        data[i] = read_single_reg(i + addr);
+        data[i] = _read_single_reg(i + addr);
     }
 }
 
-/*
-** Writes data to a single register at the given address
-**
-** NOTE:    This command will be ignored if device registers are locked.
-*/
-void ADS125H02::write_single_reg(uint8_t addr, uint8_t data) {
+/* Writes data to a single register at the given address
+ *
+ * NOTE: This command will be ignored if device registers are locked.
+ */
+void ADS125H02::_write_single_reg(uint8_t addr, uint8_t data) {
     /* Check that the register address is in range */
     assert(addr < NUM_REGISTERS);
 
@@ -569,7 +566,7 @@ void ADS125H02::write_single_reg(uint8_t addr, uint8_t data) {
 /*
 ** Writes to a group of registers starting at the given address
 **
-** NOTE:    For simplicity, this implementation calls 'write_single_reg' in a 
+** NOTE:    For simplicity, this implementation calls '_write_single_reg' in a 
 **          for loop and will toggle /CS1 between each WREG command. This is 
 **          slightly slower than holding /CS1 low but ensures that SPI gets 
 **          reset between commands.
@@ -585,7 +582,7 @@ void ADS125H02::write_multiple_regs(uint8_t addr, uint8_t count,
     assert((addr + count) <= NUM_REGISTERS);
 
     for(uint8_t i = 0; i < count; i++) {
-        this->write_single_reg(addr + i, data[i]);
+        _write_single_reg(addr + i, data[i]);
     }
 }
 
@@ -597,8 +594,8 @@ void ADS125H02::switch_input() {
         _input = ADS125H02::MUX_AIN0_AINCOM;
     }
 
-    this->write_single_reg(REG_ADDR_MODE4,
-        ((this->read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK) | _input));
+    _write_single_reg(REG_ADDR_MODE4,
+        ((_read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK) | _input));
 
     _nDRDY->enable_irq();
     _START->write(HIGH);
