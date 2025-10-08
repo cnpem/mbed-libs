@@ -406,27 +406,41 @@ ADS125H02::gain_t ADS125H02::get_gain() {
   return _gain;
 }
 
-bool ADS125H02::set_data_rate(ADS125H02::data_rate_t dr) {
-    bool ret = false;
+bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
+  bool ret = false;
 
-    if(_lock->try_acquire() == true) {
-        uint8_t config;
+  if(_lock->try_acquire()) {
+    uint8_t cfg;
 
-        config = this->read_single_reg(REG_ADDR_MODE0) & ~MODE0_DR_MASK;
-        config |= dr;
-        this->write_single_reg(REG_ADDR_MODE0, config);
+    cfg = this->read_single_reg(REG_ADDR_MODE0) & ~MODE0_DR_MASK;
+    cfg |= data_rate;
+    this->write_single_reg(REG_ADDR_MODE0, cfg);
 
-        _data_rate = dr;
-        ret = true;
+    /* Updates software copy */
+    _data_rate = (ADS125H02::data_rate_t)(this->read_single_reg(REG_ADDR_MODE4)
+                                          & MODE0_DR_MASK);
 
-        _lock->release();
-    }
+    ret = true;
 
-    return ret;
+    _lock->release();
+  }
+
+  return ret;
 }
 
 ADS125H02::data_rate_t ADS125H02::get_data_rate() {
-    return _data_rate;
+  /* Tries to read configuration from ADC registers.
+   * If it's locked, return the software copy instead.
+   */
+
+  if(_lock->try_acquire()) {
+    _data_rate = (ADS125H02::data_rate_t)(this->read_single_reg(REG_ADDR_MODE4)
+                                          & MODE0_DR_MASK);
+
+    _lock->release();
+  }
+
+  return _data_rate;
 }
 
 bool ADS125H02::set_reading_mode(ADS125H02::reading_mode_t reading_mode) {
