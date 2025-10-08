@@ -167,21 +167,16 @@ class ADS125H02 {
      */
     ADS125H02::data_rate_t get_data_rate();
 
-    /*! Sets number of samples
+    /* Sets number of samples to acquire
      *
-     *  NOTE:   This method will fail if this object is currently
-     *          performing another task.
-     *
-     * @param   nsamples    number of samples to be setted
-     * @return  'true' if success, 'false' otherwise
+     * This method will fail if this object is performing another task that
+     * requires locking.
      */
-    bool set_nsamples(uint32_t nsamples);
+    bool set_num_samples_to_acq(uint32_t num_samples_to_acq);
 
-    /*! Reads the setted number of samples
-     *
-     *  @return  setted number of samples
+    /* Gets the configured number of samples to acquire
      */
-    uint32_t get_nsamples();
+    uint32_t get_num_samples_to_acq();
 
   private:
     mbed::SPI                               	*_spi;
@@ -194,8 +189,8 @@ class ADS125H02 {
     ADS125H02::data_rate_t  _data_rate;
     ADS125H02::gain_t       _gain;
     ADS125H02::input_t      _input;
+    uint32_t                _num_samples_to_acq;
 
-    uint32_t _nsamples;
     uint32_t _counter;
 
     mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE>    *_buff;

@@ -221,7 +221,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     this->set_input(DEFAULT_INPUT);
     this->set_gain(DEFAULT_GAIN);
     this->set_data_rate(DEFAULT_DR);
-    set_nsamples(0);
+    this->set_num_samples_to_acq(0);
 }
 // #############################################################################
 
@@ -435,21 +435,22 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
   return _data_rate;
 }
 
-bool ADS125H02::set_nsamples(uint32_t nsamples) {
-    bool ret = false;
+bool ADS125H02::set_num_samples_to_acq(uint32_t num_samples_to_acq) {
+  bool ret = false;
 
-    if(_lock->try_acquire() == true) {
-        _nsamples = nsamples;
-        ret = true;
+  if(_lock->try_acquire()) {
+    _num_samples_to_acq = num_samples_to_acq;
 
-        _lock->release();
-    }
+    ret = true;
 
-    return ret;
+    _lock->release();
+  }
+
+  return ret;
 }
 
-uint32_t ADS125H02::get_nsamples() {
-    return _nsamples;
+uint32_t ADS125H02::get_num_samples_to_acq() {
+  return _num_samples_to_acq;
 }
 // #############################################################################
 
@@ -573,7 +574,7 @@ void ADS125H02::new_conv_isr() {
         _p_batches->release();
     }
 
-    if(_nsamples > 0 && _counter == _nsamples) {
+    if(_num_samples_to_acq > 0 && _counter == _num_samples_to_acq) {
         _p_batches->release();
         stop();
     }
