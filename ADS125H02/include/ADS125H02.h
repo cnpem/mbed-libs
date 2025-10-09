@@ -13,12 +13,10 @@
 #define ADS125H02_BUFF_SIZE     2400
 #define ADS125H02_BATCH_SIZE    240
 
-/* Class exposing ADS125H02 functionalities
- */
+/* Class exposing ADS125H02 functionalities */
 class ADS125H02 {
   public:
-    /* Pins
-     */
+    /* Pins */
     struct pins_t {
       PinName nCS1;
       PinName nCS2;
@@ -30,8 +28,7 @@ class ADS125H02 {
       PinName nRESET;
     };
 
-    /* Input options
-     */
+    /* Input options */
     enum input_t {
       MUX_AIN1_AIN0   = MODE4_MUX_AIN1_AIN0,
       MUX_AIN0_AIN1   = MODE4_MUX_AIN0_AIN1,
@@ -42,8 +39,7 @@ class ADS125H02 {
       MUX_TEMP_SENSE  = MODE4_MUX_TEMP_SENSE
     };
 
-    /* PGA gain options
-     */
+    /* PGA gain options */
     enum gain_t {
       GAIN_0P125  = MODE4_GAIN_0P125,
       GAIN_0P1875 = MODE4_GAIN_0P1875,
@@ -59,8 +55,7 @@ class ADS125H02 {
       GAIN_128    = MODE4_GAIN_128
     };
 
-    /* Data rate options
-     */
+    /* Data rate options */
     enum data_rate_t {
       DR_2_5_SPS    = MODE0_DR_2_5_SPS,
       DR_5_SPS      = MODE0_DR_5_SPS,
@@ -103,8 +98,7 @@ class ADS125H02 {
      */
     bool start_acq();
 
-    /* Stops acquisition
-     */
+    /* Stops acquisition */
     void stop_acq();
 
     /*! Automatic offset calibration
@@ -171,8 +165,7 @@ class ADS125H02 {
      */
     bool set_num_samples_to_acq(uint32_t num_samples_to_acq);
 
-    /* Gets the configured number of samples to acquire
-     */
+    /* Gets the configured number of samples to acquire */
     uint32_t get_num_samples_to_acq();
 
     /* Processes a "new conversion" event

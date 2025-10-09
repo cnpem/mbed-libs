@@ -587,8 +587,7 @@ void ADS125H02::write_multiple_regs(uint8_t addr, uint8_t count,
     }
 }
 
-/* nDRDY falling edge ISR.
- */
+/* nDRDY falling edge ISR */
 void ADS125H02::_new_conv_evt_isr() {
   _counter++;
 
