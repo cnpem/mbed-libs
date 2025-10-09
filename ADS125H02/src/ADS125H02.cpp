@@ -112,7 +112,8 @@ static uint8_t CRC(const uint8_t data_bytes[], uint8_t num_bytes) {
 // CONSTRUCTOR
 // #############################################################################
 ADS125H02::ADS125H02(ADS125H02::pins_t pins,
-    mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE> *buff,
+    mbed::Callback<bool()> ring_buff_full_cb,
+    mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
     rtos::Semaphore *p_batches)  {
 
     _p_spi    = new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
@@ -122,8 +123,9 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     _p_START  = new mbed::DigitalOut(pins.START, LOW);
     _p_nRESET = new mbed::DigitalOut(pins.nRESET, HIGH);
 
-    _buff       =   buff;
-    _p_batches  =   p_batches;
+    _ring_buff_full_cb  = ring_buff_full_cb;
+    _ring_buff_push_cb  = ring_buff_push_cb;
+    _p_batches          = p_batches;
 
     _p_lock     = new rtos::Semaphore(1);
     _p_new_conv = new rtos::Semaphore(0);
@@ -471,10 +473,10 @@ void ADS125H02::process_new_conv_evt() {
 
   // printf("%08X ", counts);
 
-  if(_buff->full()) {
+  if(_ring_buff_full_cb()) {
     stop_acq();
   } else {
-    _buff->push(&counts, 1);
+    _ring_buff_push_cb(&counts, 1);
   }
 }
 // #############################################################################

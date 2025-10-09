@@ -10,7 +10,6 @@
 
 #include "ADS125H02_TI.h"
 
-#define ADS125H02_BUFF_SIZE     2400
 #define ADS125H02_BATCH_SIZE    240
 
 /* Class exposing ADS125H02 functionalities */
@@ -81,7 +80,8 @@ class ADS125H02 {
      *  @param  buff    buffer where readings will be written
      */
     ADS125H02(ADS125H02::pins_t pins,
-        mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE> *buff,
+        mbed::Callback<bool()> ring_buff_full_cb,
+        mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
         rtos::Semaphore *p_batches);
 
     /*! Destructor
@@ -178,24 +178,24 @@ class ADS125H02 {
     void process_new_conv_evt();
 
   private:
-    mbed::SPI               *_p_spi;
-    mbed::InterruptIn       *_p_nDRDY;
-    mbed::DigitalOut        *_p_nCS1;
-    mbed::DigitalOut        *_p_nCS2;
-    mbed::DigitalOut        *_p_START;
-    mbed::DigitalOut        *_p_nRESET;
+    mbed::SPI                                       *_p_spi;
+    mbed::InterruptIn                               *_p_nDRDY;
+    mbed::DigitalOut                                *_p_nCS1;
+    mbed::DigitalOut                                *_p_nCS2;
+    mbed::DigitalOut                                *_p_START;
+    mbed::DigitalOut                                *_p_nRESET;
 
-    ADS125H02::data_rate_t  _data_rate;
-    ADS125H02::gain_t       _gain;
-    ADS125H02::input_t      _input;
-    uint32_t                _num_samples_to_acq;
+    ADS125H02::data_rate_t                          _data_rate;
+    ADS125H02::gain_t                               _gain;
+    ADS125H02::input_t                              _input;
+    uint32_t                                        _num_samples_to_acq;
 
-    uint32_t                _counter;
-    rtos::Semaphore         *_p_new_conv;
-    rtos::Semaphore         *_p_lock;
-
-    mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE>    *_buff;
-    rtos::Semaphore *_p_batches;
+    uint32_t                                        _counter;
+    rtos::Semaphore                                 *_p_new_conv;
+    mbed::Callback<bool()>                          _ring_buff_full_cb;
+    mbed::Callback<void(const int32_t*, uint32_t)>  _ring_buff_push_cb;
+    rtos::Semaphore                                 *_p_batches;
+    rtos::Semaphore                                 *_p_lock;
 
     uint8_t _read_single_reg(uint8_t addr);
     void    _write_single_reg(uint8_t addr, uint8_t data);
