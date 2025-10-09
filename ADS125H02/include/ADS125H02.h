@@ -93,22 +93,19 @@ class ADS125H02 {
     */
     ~ADS125H02();
 
-    /*! Starts conversion readings
+    /* Starts acquisition
      *
-     *  @brief  This method will trigger '_samples' readings. If '_samples' 
-     *          is 0, then it will trigger readings until 'stop()' is
-     *          called.
+     * This method starts the acquisition machinery. Samples must be processed
+     * by "process_new_conv_evt" method.
      *
-     *  @param   batches   semaphore for signalling new batches
-     *  @return  'true' if success, 'false' otherwise
+     * This method will fail if this object is performing another task that
+     * requires locking.
      */
-    bool read();//rtos::Semaphore *batches);
+    bool start_acq();
 
-    /*! Stops conversion readings
-     *
-     *  @return  'true' if device was reading, 'false' otherwise
+    /* Stops acquisition
      */
-    bool stop();
+    void stop_acq();
 
     /*! Automatic offset calibration
      *
@@ -178,6 +175,15 @@ class ADS125H02 {
      */
     uint32_t get_num_samples_to_acq();
 
+    /* Processes a "new conversion" event
+     *
+     * The "new conversion" event (falling edge on nDRDY pin) signalizes that a
+     * new sample is available to be read. This method reads and buffers it.
+     *
+     * This is a blocking method.
+     */
+    void process_new_conv_evt();
+
   private:
     mbed::SPI               *_p_spi;
     mbed::InterruptIn       *_p_nDRDY;
@@ -191,15 +197,13 @@ class ADS125H02 {
     ADS125H02::input_t      _input;
     uint32_t                _num_samples_to_acq;
 
-    uint32_t _counter;
+    uint32_t                _counter;
+    rtos::Semaphore         *_p_new_conv;
 
     mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE>    *_buff;
     rtos::Semaphore *_p_batches;
 
     rtos::Semaphore                         	*_lock;
-
-    rtos::Semaphore                         	*_new_conv;
-    rtos::Thread                            	*_thread;
 
     uint8_t _read_single_reg(uint8_t addr);
     void    _write_single_reg(uint8_t addr, uint8_t data);
@@ -208,9 +212,7 @@ class ADS125H02 {
     void write_multiple_regs(uint8_t addr, uint8_t count,
         const uint8_t *data);
 
-    void new_conv_isr();
-
-    void task();
+    void    _new_conv_evt_isr();
 };
 
 #endif  /* ADS125H02_H_ */

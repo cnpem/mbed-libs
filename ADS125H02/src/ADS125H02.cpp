@@ -27,8 +27,6 @@
 
 #define TIMEOUT         5s
 
-static rtos::Semaphore sync(1);
-
 /*
  ** Calculates the 8-bit CRC for data words, up to 4 bytes
  **
@@ -129,9 +127,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
 
     _lock   =   new rtos::Semaphore(1);
 
-    _new_conv   =   new rtos::Semaphore(0);
-    _thread     =   new rtos::Thread(osPriorityRealtime, 1024);
-    _thread->start(callback(this, &ADS125H02::task));
+    _p_new_conv = new rtos::Semaphore(0);
 
     // SPI configuration
     _p_spi->format(SPI_BITS, SPI_MODE);
@@ -216,7 +212,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     _write_single_reg(REG_ADDR_MODE0, conf);
 
     _p_nDRDY->disable_irq();
-    _p_nDRDY->fall(callback(this, &ADS125H02::new_conv_isr));
+    _p_nDRDY->fall(callback(this, &ADS125H02::_new_conv_evt_isr));
 
     this->set_input(DEFAULT_INPUT);
     this->set_gain(DEFAULT_GAIN);
@@ -235,43 +231,31 @@ ADS125H02::~ADS125H02() {
     delete _p_START;
     delete _p_nRESET;
     delete _lock;
-    delete _new_conv;
-    delete _thread;
+    delete _p_new_conv;
 }
 // #############################################################################
 
 // PUBLIC METHODS
 // #############################################################################
-bool ADS125H02::read() {//rtos::Semaphore *batches) {
-    bool ret = true;
+bool ADS125H02::start_acq() {
+  bool ret = false;
 
-    if(ret) {
-        ret &= _lock->try_acquire();
-        if(ret) {
-            // _batches = batches;
-            _counter = 0;
-            _p_nDRDY->enable_irq();
-            _p_START->write(HIGH);
-            wait_ns(T_W_STH);   /* t_{w(STH)} */
-        }
-    }
+  if(_lock->try_acquire()) {
+    _counter = 0;
+    _p_nDRDY->enable_irq();
+    _p_START->write(HIGH);
+    wait_ns(T_W_STH);   /* t_{w(STH)} */
 
-    return ret;
+    ret = true;
+  }
+
+  return ret;
 }
 
-bool ADS125H02::stop() {
-    bool ret = false;
-
-    if(_lock->try_acquire() == false) {
-        _p_nDRDY->disable_irq();
-        _p_START->write(LOW);
-        wait_ns(T_W_STL);   /* t_{w(STL)} */
-        ret = true;
-
-        _lock->release();
-    }
-
-    return ret;
+void ADS125H02::stop_acq() {
+  _p_nDRDY->disable_irq();
+  _p_START->write(LOW);
+  wait_ns(T_W_STL);   /* t_{w(STL)} */
 }
 
 bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
@@ -452,6 +436,48 @@ bool ADS125H02::set_num_samples_to_acq(uint32_t num_samples_to_acq) {
 uint32_t ADS125H02::get_num_samples_to_acq() {
   return _num_samples_to_acq;
 }
+
+void ADS125H02::process_new_conv_evt() {
+  int32_t counts;
+  uint8_t rx_buff[8] = {0};
+  const uint8_t tx_buff[8] = {OPCODE_RDATA, DONT_CARE, CRC(tx_buff, 2)};
+
+  _p_new_conv->acquire();
+
+  /* SPI send & receive */
+  /* Select which /CSx pin to set low */
+  _p_nCS1->write(LOW);
+  _p_nCS2->write(HIGH);
+  wait_ns(T_D_CSSC);    /* t_{d(CSSC)}  */
+  _p_spi->write((const char *)tx_buff, 8, (char *)rx_buff, 8);
+  _p_nCS1->write(HIGH);
+  _p_nCS2->write(HIGH);
+  wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
+
+  /// TODO: CRC bytes from RDATA response are ignored
+  /// TODO: Optional STATUS0 byte from RDATA response is ignored
+
+  // printf("RDATA: ");
+  // for(uint8_t i = 0; i < 3; i++) {
+  //     _buff->push(rx_buff[4 + i]);
+  //     // printf("%02X", rx_buff[4 + i]);
+  //     // putc((char)(rx_buff[4 + i]), stdout);
+  // }
+  // putc('\n', stdout);
+
+  counts =  (((rx_buff[4] & 0x80)? 0xFF : 0x00) << 24)  |
+            (rx_buff[4] << 16)                          |
+            (rx_buff[5] << 8)                           |
+            (rx_buff[6]);
+
+  // printf("%08X ", counts);
+
+  if(_buff->full()) {
+    stop_acq();
+  } else {
+    _buff->push(&counts, 1);
+  }
+}
 // #############################################################################
 
 // PRIVATE METHODS
@@ -561,76 +587,19 @@ void ADS125H02::write_multiple_regs(uint8_t addr, uint8_t count,
     }
 }
 
-/*
-** NOTE:   This method is used as an ISR and is triggered by DRDY falling edge
-**         event.
+/* nDRDY falling edge ISR.
  */
-void ADS125H02::new_conv_isr() {
-    assert(sync.try_acquire() == true);
+void ADS125H02::_new_conv_evt_isr() {
+  _counter++;
 
-    _counter++;
+  if(_counter % ADS125H02_BATCH_SIZE == 0) {
+    _p_batches->release();
+  }
 
-    if(_counter % ADS125H02_BATCH_SIZE == 0) {
-        _p_batches->release();
-    }
+  if(_num_samples_to_acq > 0 && _counter == _num_samples_to_acq) {
+    _p_batches->release();
+    stop_acq();
+  }
 
-    if(_num_samples_to_acq > 0 && _counter == _num_samples_to_acq) {
-        _p_batches->release();
-        stop();
-    }
-
-    _new_conv->release();
-}
-
-/*
- ** Reads the latest conversion
- ** 
- ** Sends the RDATA command and stores in this->counts (attribute) the 32-bit 
- ** sign-extended conversion result.
- **
- */
-void ADS125H02::task() {
-    while(true) {
-        int32_t counts;
-        uint8_t rx_buff[8] = {0};
-        const uint8_t tx_buff[8] = {OPCODE_RDATA, DONT_CARE, CRC(tx_buff, 2)};
-
-        _new_conv->acquire();
-
-        /* SPI send & receive */
-        /* Select which /CSx pin to set low */
-        _p_nCS1->write(LOW);
-        _p_nCS2->write(HIGH);
-        wait_ns(T_D_CSSC);    /* t_{d(CSSC)}  */
-        _p_spi->write((const char *)tx_buff, 8, (char *)rx_buff, 8);
-        _p_nCS1->write(HIGH);
-        _p_nCS2->write(HIGH);
-        wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
-
-        /// TODO: CRC bytes from RDATA response are ignored
-        /// TODO: Optional STATUS0 byte from RDATA response is ignored
-        
-        // printf("RDATA: ");
-        // for(uint8_t i = 0; i < 3; i++) {
-        //     _buff->push(rx_buff[4 + i]);
-        //     // printf("%02X", rx_buff[4 + i]);
-        //     // putc((char)(rx_buff[4 + i]), stdout);
-        // }
-        // putc('\n', stdout);
-
-        counts =    (((rx_buff[4] & 0x80)? 0xFF : 0x00) << 24)  |
-                    (rx_buff[4] << 16)                          |
-                    (rx_buff[5] << 8)                           |
-                    (rx_buff[6]);
-
-        // printf("%08X ", counts);
-
-        if(_buff->full()) {
-            stop();
-        } else {
-            _buff->push(&counts, 1);
-        }
-
-        sync.release();
-    }
+  _p_new_conv->release();
 }
