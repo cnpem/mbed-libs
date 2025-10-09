@@ -117,12 +117,12 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE> *buff,
     rtos::Semaphore *p_batches)  {
 
-    _spi    =   new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
-    _nDRDY  =   new mbed::InterruptIn(pins.nDRDY);
-    _nCS1   =   new mbed::DigitalOut(pins.nCS1, HIGH);
-    _nCS2   =   new mbed::DigitalOut(pins.nCS2, HIGH);
-    _START  =   new mbed::DigitalOut(pins.START, LOW);
-    _nRESET =   new mbed::DigitalOut(pins.nRESET, HIGH);
+    _p_spi    = new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
+    _p_nDRDY  = new mbed::InterruptIn(pins.nDRDY);
+    _p_nCS1   = new mbed::DigitalOut(pins.nCS1, HIGH);
+    _p_nCS2   = new mbed::DigitalOut(pins.nCS2, HIGH);
+    _p_START  = new mbed::DigitalOut(pins.START, LOW);
+    _p_nRESET = new mbed::DigitalOut(pins.nRESET, HIGH);
 
     _buff       =   buff;
     _p_batches  =   p_batches;
@@ -134,29 +134,29 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     _thread->start(callback(this, &ADS125H02::task));
 
     // SPI configuration
-    _spi->format(SPI_BITS, SPI_MODE);
-    _spi->frequency(1/T_C_CS);  /* 1/(t_{S(CS)}) */
+    _p_spi->format(SPI_BITS, SPI_MODE);
+    _p_spi->frequency(1/T_C_CS);  /* 1/(t_{S(CS)}) */
 
     /* (OPTIONAL) Provide additional delay time for power supply settling */
     // ThisThread::sleep_for(50ms);
 
     /* (REQUIRED) Set nRESET pin high for ADC operation */
-    _nRESET->write(HIGH);
+    _p_nRESET->write(HIGH);
     // ThisThread::sleep_for(1ms);
     wait_ns(T_W_RSTL);   /* t_{w(RSTL)}, prob. unnecessary */
 
     /* (OPTIONAL) Start ADC conversions with HW pin control.
      * NOTE: Using the HW pin control here to monitor the nDRDY falling edge.
      */
-    // _START->write(HIGH);
+    // _p_START->write(HIGH);
     // ThisThread::sleep_for(1ms);
     // wait_ns(T_W_STH);   /* t_{w(STH)} */
 
     /* (OPTIONAL) Toggle nRESET pin to assure default register settings. */
     /* NOTE: This also ensures that the device registers are unlocked.   */
-    _nRESET->write(LOW);
+    _p_nRESET->write(LOW);
     wait_ns(T_W_RSTL);   /* t_{w(RSTL)} */
-    _nRESET->write(HIGH);
+    _p_nRESET->write(HIGH);
     wait_ns(T_W_RSTL);   /* t_{w(RSTL)}, prob. unnecessary */
 
     // Checks if Device ID is correct
@@ -171,7 +171,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
      * Alternatively, insert a 100 ms delay here if nDRDY pin is not monitored.
      * NOTE: Default data rate is 20 SPS => 50 ms conversion period.
      */
-    while(_nDRDY->read() != HIGH) {}
+    while(_p_nDRDY->read() != HIGH) {}
     // ThisThread::sleep_for(100ms);
 
     /* (OPTIONAL) Configure initial device register settings here */
@@ -215,8 +215,8 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     conf |= MODE0_SINC4;
     _write_single_reg(REG_ADDR_MODE0, conf);
 
-    _nDRDY->disable_irq();
-    _nDRDY->fall(callback(this, &ADS125H02::new_conv_isr));
+    _p_nDRDY->disable_irq();
+    _p_nDRDY->fall(callback(this, &ADS125H02::new_conv_isr));
 
     this->set_input(DEFAULT_INPUT);
     this->set_gain(DEFAULT_GAIN);
@@ -228,12 +228,12 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
 // DESTRUCTOR
 // #############################################################################
 ADS125H02::~ADS125H02() {
-    delete _spi;
-    delete _nDRDY;
-    delete _nCS1;
-    delete _nCS2;
-    delete _START;
-    delete _nRESET;
+    delete _p_spi;
+    delete _p_nDRDY;
+    delete _p_nCS1;
+    delete _p_nCS2;
+    delete _p_START;
+    delete _p_nRESET;
     delete _lock;
     delete _new_conv;
     delete _thread;
@@ -250,8 +250,8 @@ bool ADS125H02::read() {//rtos::Semaphore *batches) {
         if(ret) {
             // _batches = batches;
             _counter = 0;
-            _nDRDY->enable_irq();
-            _START->write(HIGH);
+            _p_nDRDY->enable_irq();
+            _p_START->write(HIGH);
             wait_ns(T_W_STH);   /* t_{w(STH)} */
         }
     }
@@ -263,8 +263,8 @@ bool ADS125H02::stop() {
     bool ret = false;
 
     if(_lock->try_acquire() == false) {
-        _nDRDY->disable_irq();
-        _START->write(LOW);
+        _p_nDRDY->disable_irq();
+        _p_START->write(LOW);
         wait_ns(T_W_STL);   /* t_{w(STL)} */
         ret = true;
 
@@ -288,7 +288,7 @@ bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
             uint8_t tx_buff[4], rx_buff[4];
             uint8_t data[3];
 
-            _START->write(HIGH);
+            _p_START->write(HIGH);
 
             /* Build TX array */
             tx_buff[0] = OPCODE_OFSCAL;
@@ -298,16 +298,16 @@ bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
 
             /* SPI send & receive */
             /* Select which /CSx pin to set low */
-            _nCS1->write(LOW);
+            _p_nCS1->write(LOW);
             wait_ns(T_D_CSSC);  /* t_{d(CSSC)}  */
-            _spi->write((const char *)tx_buff, 4, (char *)rx_buff, 4);
+            _p_spi->write((const char *)tx_buff, 4, (char *)rx_buff, 4);
 
-            _nCS1->write(HIGH);
+            _p_nCS1->write(HIGH);
             wait_ns(T_D_SCCS);  /* t_{d(SCCS)}  */
 
             /// TODO: CRC bytes from OFSCAL response are ignored
 
-            while(_nDRDY->read() != LOW) {}
+            while(_p_nDRDY->read() != LOW) {}
 
             if(!offset) {
                 this->read_multiple_regs(REG_ADDR_OFCAL0, 3, data);
@@ -473,13 +473,13 @@ uint8_t ADS125H02::_read_single_reg(uint8_t addr) {
 
     /* SPI send & receive */
     /* Select which /CSx pin to set low */
-    _nCS1->write(!(addr <= 0x0Fu));
-    _nCS2->write(!(addr >= 0x10u));
+    _p_nCS1->write(!(addr <= 0x0Fu));
+    _p_nCS2->write(!(addr >= 0x10u));
     wait_ns(T_D_CSSC);  /* t_{d(CSSC)}  */
-    _spi->write((const char *)tx_buff, 6, (char *)rx_buff, 6);
+    _p_spi->write((const char *)tx_buff, 6, (char *)rx_buff, 6);
 
-    _nCS1->write(HIGH);
-    _nCS2->write(HIGH);
+    _p_nCS1->write(HIGH);
+    _p_nCS2->write(HIGH);
     wait_ns(T_D_SCCS);  /* t_{d(SCCS)}  */
 
     /// TODO: CRC bytes from RREG response are ignored
@@ -529,12 +529,12 @@ void ADS125H02::_write_single_reg(uint8_t addr, uint8_t data) {
 
     /* Select which /CSx pin to set low */
     /* SPI send & receive */
-    _nCS1->write(!(addr <= 0x0Fu));
-    _nCS2->write(!(addr >= 0x10u));
+    _p_nCS1->write(!(addr <= 0x0Fu));
+    _p_nCS2->write(!(addr >= 0x10u));
     wait_ns(T_D_CSSC);    /* t_{d(CSSC)}  */
-    _spi->write((const char *)tx_buff, 4, (char *)rx_buff, 4);
-    _nCS1->write(HIGH);
-    _nCS2->write(HIGH);
+    _p_spi->write((const char *)tx_buff, 4, (char *)rx_buff, 4);
+    _p_nCS1->write(HIGH);
+    _p_nCS2->write(HIGH);
     wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
 }
 
@@ -599,12 +599,12 @@ void ADS125H02::task() {
 
         /* SPI send & receive */
         /* Select which /CSx pin to set low */
-        _nCS1->write(LOW);
-        _nCS2->write(HIGH);
+        _p_nCS1->write(LOW);
+        _p_nCS2->write(HIGH);
         wait_ns(T_D_CSSC);    /* t_{d(CSSC)}  */
-        _spi->write((const char *)tx_buff, 8, (char *)rx_buff, 8);
-        _nCS1->write(HIGH);
-        _nCS2->write(HIGH);
+        _p_spi->write((const char *)tx_buff, 8, (char *)rx_buff, 8);
+        _p_nCS1->write(HIGH);
+        _p_nCS2->write(HIGH);
         wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
 
         /// TODO: CRC bytes from RDATA response are ignored

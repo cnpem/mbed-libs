@@ -179,12 +179,12 @@ class ADS125H02 {
     uint32_t get_num_samples_to_acq();
 
   private:
-    mbed::SPI                               	*_spi;
-    mbed::InterruptIn                       	*_nDRDY;
-    mbed::DigitalOut                        	*_nCS1;
-    mbed::DigitalOut                        	*_nCS2;
-    mbed::DigitalOut                        	*_START;
-    mbed::DigitalOut                        	*_nRESET;
+    mbed::SPI               *_p_spi;
+    mbed::InterruptIn       *_p_nDRDY;
+    mbed::DigitalOut        *_p_nCS1;
+    mbed::DigitalOut        *_p_nCS2;
+    mbed::DigitalOut        *_p_START;
+    mbed::DigitalOut        *_p_nRESET;
 
     ADS125H02::data_rate_t  _data_rate;
     ADS125H02::gain_t       _gain;
