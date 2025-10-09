@@ -125,8 +125,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
     _buff       =   buff;
     _p_batches  =   p_batches;
 
-    _lock   =   new rtos::Semaphore(1);
-
+    _p_lock     = new rtos::Semaphore(1);
     _p_new_conv = new rtos::Semaphore(0);
 
     // SPI configuration
@@ -230,7 +229,7 @@ ADS125H02::~ADS125H02() {
     delete _p_nCS2;
     delete _p_START;
     delete _p_nRESET;
-    delete _lock;
+    delete _p_lock;
     delete _p_new_conv;
 }
 // #############################################################################
@@ -240,7 +239,7 @@ ADS125H02::~ADS125H02() {
 bool ADS125H02::start_acq() {
   bool ret = false;
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     _counter = 0;
     _p_nDRDY->enable_irq();
     _p_START->write(HIGH);
@@ -267,7 +266,7 @@ bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
     ret &= this->set_data_rate(dr);
 
     if(ret) {
-        ret &= _lock->try_acquire();
+        ret &= _p_lock->try_acquire();
         if(ret) {
             uint8_t tx_buff[4], rx_buff[4];
             uint8_t data[3];
@@ -301,7 +300,7 @@ bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
                             (data[0]);
             }
 
-            _lock->release();
+            _p_lock->release();
         }
     }
 
@@ -311,7 +310,7 @@ bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
 bool ADS125H02::set_input(ADS125H02::input_t input) {
   bool ret = false;
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK;
@@ -324,7 +323,7 @@ bool ADS125H02::set_input(ADS125H02::input_t input) {
 
     ret = true;
 
-    _lock->release();
+    _p_lock->release();
   }
 
   return ret;
@@ -335,11 +334,11 @@ ADS125H02::input_t ADS125H02::get_input() {
    * If it's locked, return the software copy instead.
    */
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     _input = (ADS125H02::input_t)(_read_single_reg(REG_ADDR_MODE4) &
                                   MODE4_MUX_MASK);
 
-    _lock->release();
+    _p_lock->release();
   }
 
   return _input;
@@ -348,7 +347,7 @@ ADS125H02::input_t ADS125H02::get_input() {
 bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
   bool ret = false;
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_GAIN_MASK;
@@ -361,7 +360,7 @@ bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
 
     ret = true;
 
-    _lock->release();
+    _p_lock->release();
   }
 
   return ret;
@@ -372,11 +371,11 @@ ADS125H02::gain_t ADS125H02::get_gain() {
    * If it's locked, return the software copy instead.
    */
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     _gain = (ADS125H02::gain_t)(_read_single_reg(REG_ADDR_MODE4) &
                                 MODE4_GAIN_MASK);
 
-    _lock->release();
+    _p_lock->release();
   }
 
   return _gain;
@@ -385,7 +384,7 @@ ADS125H02::gain_t ADS125H02::get_gain() {
 bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
   bool ret = false;
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE0) & ~MODE0_DR_MASK;
@@ -398,7 +397,7 @@ bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
 
     ret = true;
 
-    _lock->release();
+    _p_lock->release();
   }
 
   return ret;
@@ -409,11 +408,11 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
    * If it's locked, return the software copy instead.
    */
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE4) &
                                           MODE0_DR_MASK);
 
-    _lock->release();
+    _p_lock->release();
   }
 
   return _data_rate;
@@ -422,12 +421,12 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
 bool ADS125H02::set_num_samples_to_acq(uint32_t num_samples_to_acq) {
   bool ret = false;
 
-  if(_lock->try_acquire()) {
+  if(_p_lock->try_acquire()) {
     _num_samples_to_acq = num_samples_to_acq;
 
     ret = true;
 
-    _lock->release();
+    _p_lock->release();
   }
 
   return ret;

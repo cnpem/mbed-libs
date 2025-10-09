@@ -192,11 +192,10 @@ class ADS125H02 {
 
     uint32_t                _counter;
     rtos::Semaphore         *_p_new_conv;
+    rtos::Semaphore         *_p_lock;
 
     mbed::CircularBuffer<int32_t, ADS125H02_BUFF_SIZE>    *_buff;
     rtos::Semaphore *_p_batches;
-
-    rtos::Semaphore                         	*_lock;
 
     uint8_t _read_single_reg(uint8_t addr);
     void    _write_single_reg(uint8_t addr, uint8_t data);
