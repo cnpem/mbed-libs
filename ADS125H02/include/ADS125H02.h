@@ -157,33 +157,29 @@ class ADS125H02 {
     void process_new_conv_evt();
 
   private:
-    mbed::SPI                                       *_p_spi;
-    mbed::InterruptIn                               *_p_nDRDY;
-    mbed::DigitalOut                                *_p_nCS1;
-    mbed::DigitalOut                                *_p_nCS2;
-    mbed::DigitalOut                                *_p_START;
-    mbed::DigitalOut                                *_p_nRESET;
-
-    ADS125H02::data_rate_t                          _data_rate;
-    ADS125H02::gain_t                               _gain;
-    ADS125H02::input_t                              _input;
-    uint32_t                                        _num_samples_to_acq;
-
-    uint32_t                                        _batch_size;
-    uint32_t                                        _acquired_samples;
-    rtos::Semaphore                                 *_p_new_conv;
-    mbed::Callback<bool()>                          _ring_buff_full_cb;
-    mbed::Callback<void(const int32_t*, uint32_t)>  _ring_buff_push_cb;
-    rtos::Semaphore                                 *_p_batches;
-    rtos::Semaphore                                 *_p_lock;
+    mbed::SPI *_p_spi;
+    mbed::InterruptIn *_p_nDRDY;
+    mbed::DigitalOut *_p_nCS1;
+    mbed::DigitalOut *_p_nCS2;
+    mbed::DigitalOut *_p_START;
+    mbed::DigitalOut *_p_nRESET;
+    ADS125H02::data_rate_t _data_rate;
+    ADS125H02::gain_t _gain;
+    ADS125H02::input_t _input;
+    uint32_t _num_samples_to_acq;
+    uint32_t _batch_size;
+    uint32_t _acquired_samples;
+    rtos::Semaphore *_p_new_conv;
+    mbed::Callback<bool()> _ring_buff_full_cb;
+    mbed::Callback<void(const int32_t*, uint32_t)> _ring_buff_push_cb;
+    rtos::Semaphore *_p_batches;
+    rtos::Semaphore *_p_lock;
 
     uint8_t _read_single_reg(uint8_t addr);
-    void    _read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data);
-    void    _write_single_reg(uint8_t addr, uint8_t data);
-    void    _write_multiple_regs(uint8_t addr, uint8_t count,
-                                 const uint8_t *data);
-
-    void    _new_conv_evt_isr();
+    void _read_multiple_regs(uint8_t addr, uint8_t count, uint8_t *data);
+    void _write_single_reg(uint8_t addr, uint8_t data);
+    void _write_multiple_regs(uint8_t addr, uint8_t count, const uint8_t *data);
+    void _new_conv_evt_isr();
 };
 
 #endif  /* ADS125H02_H_ */
