@@ -101,21 +101,6 @@ class ADS125H02 {
     /* Stops acquisition */
     void stop_acq();
 
-    /*! Automatic offset calibration
-     *
-     *  NOTE:   This method will fail if this object is currently
-     *          performing another task.
-     *
-     *  @param   input  input to be setted
-     *  @param   gain   gain to be setted
-     *  @param   dr     data rate to be setted
-     *  @param   offset pointer to retrieve offset (if not desired, pass
-     nullptr)
-     *  @return  'true' if success, 'false' otherwise
-     */
-    bool auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
-        ADS125H02::data_rate_t dr, int32_t *offset);
-
     /* Sets input option
      *  
      * This method will fail if this object is performing another task that

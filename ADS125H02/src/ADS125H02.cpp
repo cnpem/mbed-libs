@@ -259,56 +259,6 @@ void ADS125H02::stop_acq() {
   wait_ns(T_W_STL);   /* t_{w(STL)} */
 }
 
-bool ADS125H02::auto_offs_cal(ADS125H02::input_t inp, ADS125H02::gain_t gain,
-    ADS125H02::data_rate_t dr, int32_t *offset) {
-    bool ret = true;
-
-    ret &= this->set_input(inp);
-    ret &= this->set_gain(gain);
-    ret &= this->set_data_rate(dr);
-
-    if(ret) {
-        ret &= _p_lock->try_acquire();
-        if(ret) {
-            uint8_t tx_buff[4], rx_buff[4];
-            uint8_t data[3];
-
-            _p_START->write(HIGH);
-
-            /* Build TX array */
-            tx_buff[0] = OPCODE_OFSCAL;
-            tx_buff[1] = DONT_CARE;
-            tx_buff[2] = CRC(tx_buff, 2);    /* Compute CRC-2 */
-            tx_buff[3] = 0x00;
-
-            /* SPI send & receive */
-            /* Select which /CSx pin to set low */
-            _p_nCS1->write(LOW);
-            wait_ns(T_D_CSSC);  /* t_{d(CSSC)}  */
-            _p_spi->write((const char *)tx_buff, 4, (char *)rx_buff, 4);
-
-            _p_nCS1->write(HIGH);
-            wait_ns(T_D_SCCS);  /* t_{d(SCCS)}  */
-
-            /// TODO: CRC bytes from OFSCAL response are ignored
-
-            while(_p_nDRDY->read() != LOW) {}
-
-            if(!offset) {
-                this->read_multiple_regs(REG_ADDR_OFCAL0, 3, data);
-                *offset =   (((data[2] & 0x80)? 0xFF : 0x00) << 24) |
-                            (data[2] << 16)                          |
-                            (data[1] << 8)                           |
-                            (data[0]);
-            }
-
-            _p_lock->release();
-        }
-    }
-
-    return ret;
-}
-
 bool ADS125H02::set_input(ADS125H02::input_t input) {
   bool ret = false;
 
