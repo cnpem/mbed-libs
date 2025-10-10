@@ -242,7 +242,7 @@ bool ADS125H02::start_acq() {
   bool ret = false;
 
   if(_p_lock->try_acquire()) {
-    _counter = 0;
+    _acquired_samples = 0;
     _p_nDRDY->enable_irq();
     _p_START->write(HIGH);
     wait_ns(T_W_STH);   /* t_{w(STH)} */
@@ -528,13 +528,13 @@ void ADS125H02::_write_multiple_regs(uint8_t addr, uint8_t count,
 
 /* nDRDY falling edge ISR */
 void ADS125H02::_new_conv_evt_isr() {
-  _counter++;
+  _acquired_samples++;
 
-  if(_counter % ADS125H02_BATCH_SIZE == 0) {
+  if(_acquired_samples % ADS125H02_BATCH_SIZE == 0) {
     _p_batches->release();
   }
 
-  if(_num_samples_to_acq > 0 && _counter == _num_samples_to_acq) {
+  if(_num_samples_to_acq > 0 && _acquired_samples == _num_samples_to_acq) {
     _p_batches->release();
     stop_acq();
   }

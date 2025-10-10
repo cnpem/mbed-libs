@@ -175,7 +175,7 @@ class ADS125H02 {
     ADS125H02::input_t                              _input;
     uint32_t                                        _num_samples_to_acq;
 
-    uint32_t                                        _counter;
+    uint32_t                                        _acquired_samples;
     rtos::Semaphore                                 *_p_new_conv;
     mbed::Callback<bool()>                          _ring_buff_full_cb;
     mbed::Callback<void(const int32_t*, uint32_t)>  _ring_buff_push_cb;
