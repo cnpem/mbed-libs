@@ -112,7 +112,7 @@ static uint8_t CRC(const uint8_t data_bytes[], uint8_t num_bytes) {
 ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   mbed::Callback<bool()> ring_buff_full_cb,
   mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
-  rtos::Semaphore *p_batches)  {
+  uint32_t batch_size, rtos::Semaphore *p_batches)  {
 
   _p_spi    = new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
   _p_nDRDY  = new mbed::InterruptIn(pins.nDRDY);
@@ -123,6 +123,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
 
   _ring_buff_full_cb  = ring_buff_full_cb;
   _ring_buff_push_cb  = ring_buff_push_cb;
+  _batch_size         = batch_size;
   _p_batches          = p_batches;
 
   _p_lock     = new rtos::Semaphore(1);
@@ -192,10 +193,10 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   // initRegisterMap[REG_ADDR_STATUS2]       =   STATUS2_CLEAR;  /* NOTE: This a non-default setting */
 
   /* (OPTIONAL) Write to all registers */
-  // this->_write_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, initRegisterMap);
+  // _write_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, initRegisterMap);
 
   /* (OPTIONAL) Read back all registers */
-  // this->_read_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, NULL);
+  // _read_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, NULL);
 
   /* (OPTIONAL) Check STATUS register for faults */
   // assert(_read_single_reg(REG_ADDR_STATUS0) == ?);
@@ -528,7 +529,7 @@ void ADS125H02::_write_multiple_regs(uint8_t addr, uint8_t count,
 void ADS125H02::_new_conv_evt_isr() {
   _acquired_samples++;
 
-  if(_acquired_samples % ADS125H02_BATCH_SIZE == 0) {
+  if(_acquired_samples % _batch_size == 0) {
     _p_batches->release();
   }
 

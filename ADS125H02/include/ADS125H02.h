@@ -10,8 +10,6 @@
 
 #include "ADS125H02_TI.h"
 
-#define ADS125H02_BATCH_SIZE    240
-
 /* Class exposing ADS125H02 functionalities */
 class ADS125H02 {
   public:
@@ -77,9 +75,9 @@ class ADS125H02 {
 
     /* Constructor */
     ADS125H02(ADS125H02::pins_t pins,
-        mbed::Callback<bool()> ring_buff_full_cb,
-        mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
-        rtos::Semaphore *p_batches);
+      mbed::Callback<bool()> ring_buff_full_cb,
+      mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
+      uint32_t batch_size, rtos::Semaphore *p_batches);
 
     /* Destructor */
     ~ADS125H02();
@@ -171,6 +169,7 @@ class ADS125H02 {
     ADS125H02::input_t                              _input;
     uint32_t                                        _num_samples_to_acq;
 
+    uint32_t                                        _batch_size;
     uint32_t                                        _acquired_samples;
     rtos::Semaphore                                 *_p_new_conv;
     mbed::Callback<bool()>                          _ring_buff_full_cb;
