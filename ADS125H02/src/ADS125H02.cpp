@@ -25,8 +25,6 @@
 #define T_W_STL         400 /* ns */
 #define T_W_STH         400 /* ns */
 
-#define TIMEOUT         5s
-
 /*
  ** Calculates the 8-bit CRC for data words, up to 4 bytes
  **
