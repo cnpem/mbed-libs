@@ -75,17 +75,13 @@ class ADS125H02 {
       DR_40000_SPS  = MODE0_DR_40000_SPS
     };
 
-    /*! Constructor
-     *  @param  pins    pins attribution
-     *  @param  buff    buffer where readings will be written
-     */
+    /* Constructor */
     ADS125H02(ADS125H02::pins_t pins,
         mbed::Callback<bool()> ring_buff_full_cb,
         mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
         rtos::Semaphore *p_batches);
 
-    /*! Destructor
-    */
+    /* Destructor */
     ~ADS125H02();
 
     /* Starts acquisition

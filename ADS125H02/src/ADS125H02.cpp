@@ -12,9 +12,9 @@
 #define SPI_BITS        8
 #define SPI_MODE        1
 
-#define DEFAULT_INPUT   ADS125H02::MUX_AIN0_AINCOM
-#define DEFAULT_GAIN    ADS125H02::GAIN_1
-#define DEFAULT_DR      ADS125H02::DR_2400_SPS
+#define DEFAULT_INPUT     ADS125H02::MUX_AIN0_AINCOM
+#define DEFAULT_GAIN      ADS125H02::GAIN_1
+#define DEFAULT_DATA_RATE ADS125H02::DR_2400_SPS
 
 #define DONT_CARE       ((uint8_t) 0x00)
 
@@ -110,127 +110,127 @@ static uint8_t CRC(const uint8_t data_bytes[], uint8_t num_bytes) {
 // CONSTRUCTOR
 // #############################################################################
 ADS125H02::ADS125H02(ADS125H02::pins_t pins,
-    mbed::Callback<bool()> ring_buff_full_cb,
-    mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
-    rtos::Semaphore *p_batches)  {
+  mbed::Callback<bool()> ring_buff_full_cb,
+  mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
+  rtos::Semaphore *p_batches)  {
 
-    _p_spi    = new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
-    _p_nDRDY  = new mbed::InterruptIn(pins.nDRDY);
-    _p_nCS1   = new mbed::DigitalOut(pins.nCS1, HIGH);
-    _p_nCS2   = new mbed::DigitalOut(pins.nCS2, HIGH);
-    _p_START  = new mbed::DigitalOut(pins.START, LOW);
-    _p_nRESET = new mbed::DigitalOut(pins.nRESET, HIGH);
+  _p_spi    = new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
+  _p_nDRDY  = new mbed::InterruptIn(pins.nDRDY);
+  _p_nCS1   = new mbed::DigitalOut(pins.nCS1, HIGH);
+  _p_nCS2   = new mbed::DigitalOut(pins.nCS2, HIGH);
+  _p_START  = new mbed::DigitalOut(pins.START, LOW);
+  _p_nRESET = new mbed::DigitalOut(pins.nRESET, HIGH);
 
-    _ring_buff_full_cb  = ring_buff_full_cb;
-    _ring_buff_push_cb  = ring_buff_push_cb;
-    _p_batches          = p_batches;
+  _ring_buff_full_cb  = ring_buff_full_cb;
+  _ring_buff_push_cb  = ring_buff_push_cb;
+  _p_batches          = p_batches;
 
-    _p_lock     = new rtos::Semaphore(1);
-    _p_new_conv = new rtos::Semaphore(0);
+  _p_lock     = new rtos::Semaphore(1);
+  _p_new_conv = new rtos::Semaphore(0);
 
-    // SPI configuration
-    _p_spi->format(SPI_BITS, SPI_MODE);
-    _p_spi->frequency(1/T_C_CS);  /* 1/(t_{S(CS)}) */
+  // SPI configuration
+  _p_spi->format(SPI_BITS, SPI_MODE);
+  _p_spi->frequency(1/T_C_CS);  /* 1/(t_{S(CS)}) */
 
-    /* (OPTIONAL) Provide additional delay time for power supply settling */
-    // ThisThread::sleep_for(50ms);
+  /* (OPTIONAL) Provide additional delay time for power supply settling */
+  // ThisThread::sleep_for(50ms);
 
-    /* (REQUIRED) Set nRESET pin high for ADC operation */
-    _p_nRESET->write(HIGH);
-    // ThisThread::sleep_for(1ms);
-    wait_ns(T_W_RSTL);   /* t_{w(RSTL)}, prob. unnecessary */
+  /* (REQUIRED) Set nRESET pin high for ADC operation */
+  _p_nRESET->write(HIGH);
+  // ThisThread::sleep_for(1ms);
+  wait_ns(T_W_RSTL);   /* t_{w(RSTL)}, prob. unnecessary */
 
-    /* (OPTIONAL) Start ADC conversions with HW pin control.
-     * NOTE: Using the HW pin control here to monitor the nDRDY falling edge.
-     */
-    // _p_START->write(HIGH);
-    // ThisThread::sleep_for(1ms);
-    // wait_ns(T_W_STH);   /* t_{w(STH)} */
+  /* (OPTIONAL) Start ADC conversions with HW pin control.
+   * NOTE: Using the HW pin control here to monitor the nDRDY falling edge.
+   */
+  // _p_START->write(HIGH);
+  // ThisThread::sleep_for(1ms);
+  // wait_ns(T_W_STH);   /* t_{w(STH)} */
 
-    /* (OPTIONAL) Toggle nRESET pin to assure default register settings. */
-    /* NOTE: This also ensures that the device registers are unlocked.   */
-    _p_nRESET->write(LOW);
-    wait_ns(T_W_RSTL);   /* t_{w(RSTL)} */
-    _p_nRESET->write(HIGH);
-    wait_ns(T_W_RSTL);   /* t_{w(RSTL)}, prob. unnecessary */
+  /* (OPTIONAL) Toggle nRESET pin to assure default register settings. */
+  /* NOTE: This also ensures that the device registers are unlocked.   */
+  _p_nRESET->write(LOW);
+  wait_ns(T_W_RSTL);   /* t_{w(RSTL)} */
+  _p_nRESET->write(HIGH);
+  wait_ns(T_W_RSTL);   /* t_{w(RSTL)}, prob. unnecessary */
 
-    // Checks if Device ID is correct
-    assert((_read_single_reg(REG_ADDR_ID) & ID_DEV_ID_MASK) == ID_DEV_ADS125H02);
+  // Checks if Device ID is correct
+  assert((_read_single_reg(REG_ADDR_ID) & ID_DEV_ID_MASK) == ID_DEV_ADS125H02);
 
-    /* (REQUIRED) NO SPI COMMANDS ARE ALLOWED PRIOR TO nDRDY RISING EDGE!
-     * In case the MCU cannot monitor the nDRDY rising edge during startup,
-     * for example if the MCU is performing other startup tasks at this time,
-     * use the nDRDY falling edge as the indicator that the device is ready
-     * for communication as is done here.
-     *
-     * Alternatively, insert a 100 ms delay here if nDRDY pin is not monitored.
-     * NOTE: Default data rate is 20 SPS => 50 ms conversion period.
-     */
-    while(_p_nDRDY->read() != HIGH) {}
-    // ThisThread::sleep_for(100ms);
+  /* (REQUIRED) NO SPI COMMANDS ARE ALLOWED PRIOR TO nDRDY RISING EDGE!
+   * In case the MCU cannot monitor the nDRDY rising edge during startup,
+   * for example if the MCU is performing other startup tasks at this time,
+   * use the nDRDY falling edge as the indicator that the device is ready
+   * for communication as is done here.
+   *
+   * Alternatively, insert a 100 ms delay here if nDRDY pin is not monitored.
+   * NOTE: Default data rate is 20 SPS => 50 ms conversion period.
+   */
+  while(_p_nDRDY->read() != HIGH) {}
+  // ThisThread::sleep_for(100ms);
 
-    /* (OPTIONAL) Configure initial device register settings here */
-    // uint8_t initRegisterMap[NUM_REGISTERS];
-    // initRegisterMap[REG_ADDR_ID]            =   0x00;           /* NOTE: This a read-only register */
-    // initRegisterMap[REG_ADDR_STATUS0]       =   STATUS0_CLEAR;  /* NOTE: This a non-default setting */
-    // initRegisterMap[REG_ADDR_MODE0]         =   MODE0_DEFAULT;
-    // initRegisterMap[REG_ADDR_MODE1]         =   MODE1_DEFAULT;
-    // initRegisterMap[REG_ADDR_MODE2]         =   MODE2_DEFAULT;
-    // initRegisterMap[REG_ADDR_MODE3]         =   MODE3_DEFAULT;
-    // initRegisterMap[REG_ADDR_REF]           =   REF_REFENB_MASK;  //Internal reference;
-    // initRegisterMap[REG_ADDR_OFCAL0]        =   OFCAL0_DEFAULT;
-    // initRegisterMap[REG_ADDR_OFCAL1]        =   OFCAL1_DEFAULT;
-    // initRegisterMap[REG_ADDR_OFCAL2]        =   OFCAL2_DEFAULT;
-    // initRegisterMap[REG_ADDR_FSCAL0]        =   FSCAL0_DEFAULT;
-    // initRegisterMap[REG_ADDR_FSCAL1]        =   FSCAL1_DEFAULT;
-    // initRegisterMap[REG_ADDR_FSCAL2]        =   FSCAL2_DEFAULT;
-    // initRegisterMap[REG_ADDR_IMUX]          =   IMUX_DEFAULT;
-    // initRegisterMap[REG_ADDR_IMAG]          =   IMAG_DEFAULT;
-    // initRegisterMap[REG_ADDR_RESERVED]      =   RESERVED_DEFAULT;
-    // initRegisterMap[REG_ADDR_MODE4]         =   MODE4_DEFAULT;
-    // initRegisterMap[REG_ADDR_STATUS1]       =   STATUS1_CLEAR;  /* NOTE: This a non-default setting */
-    // initRegisterMap[REG_ADDR_STATUS2]       =   STATUS2_CLEAR;  /* NOTE: This a non-default setting */
+  /* (OPTIONAL) Configure initial device register settings here */
+  // uint8_t initRegisterMap[NUM_REGISTERS];
+  // initRegisterMap[REG_ADDR_ID]            =   0x00;           /* NOTE: This a read-only register */
+  // initRegisterMap[REG_ADDR_STATUS0]       =   STATUS0_CLEAR;  /* NOTE: This a non-default setting */
+  // initRegisterMap[REG_ADDR_MODE0]         =   MODE0_DEFAULT;
+  // initRegisterMap[REG_ADDR_MODE1]         =   MODE1_DEFAULT;
+  // initRegisterMap[REG_ADDR_MODE2]         =   MODE2_DEFAULT;
+  // initRegisterMap[REG_ADDR_MODE3]         =   MODE3_DEFAULT;
+  // initRegisterMap[REG_ADDR_REF]           =   REF_REFENB_MASK;  //Internal reference;
+  // initRegisterMap[REG_ADDR_OFCAL0]        =   OFCAL0_DEFAULT;
+  // initRegisterMap[REG_ADDR_OFCAL1]        =   OFCAL1_DEFAULT;
+  // initRegisterMap[REG_ADDR_OFCAL2]        =   OFCAL2_DEFAULT;
+  // initRegisterMap[REG_ADDR_FSCAL0]        =   FSCAL0_DEFAULT;
+  // initRegisterMap[REG_ADDR_FSCAL1]        =   FSCAL1_DEFAULT;
+  // initRegisterMap[REG_ADDR_FSCAL2]        =   FSCAL2_DEFAULT;
+  // initRegisterMap[REG_ADDR_IMUX]          =   IMUX_DEFAULT;
+  // initRegisterMap[REG_ADDR_IMAG]          =   IMAG_DEFAULT;
+  // initRegisterMap[REG_ADDR_RESERVED]      =   RESERVED_DEFAULT;
+  // initRegisterMap[REG_ADDR_MODE4]         =   MODE4_DEFAULT;
+  // initRegisterMap[REG_ADDR_STATUS1]       =   STATUS1_CLEAR;  /* NOTE: This a non-default setting */
+  // initRegisterMap[REG_ADDR_STATUS2]       =   STATUS2_CLEAR;  /* NOTE: This a non-default setting */
 
-    /* (OPTIONAL) Write to all registers */
-    // this->_write_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, initRegisterMap);
+  /* (OPTIONAL) Write to all registers */
+  // this->_write_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, initRegisterMap);
 
-    /* (OPTIONAL) Read back all registers */
-    // this->_read_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, NULL);
+  /* (OPTIONAL) Read back all registers */
+  // this->_read_multiple_regs(REG_ADDR_ID, NUM_REGISTERS, NULL);
 
-    /* (OPTIONAL) Check STATUS register for faults */
-    // assert(_read_single_reg(REG_ADDR_STATUS0) == ?);
+  /* (OPTIONAL) Check STATUS register for faults */
+  // assert(_read_single_reg(REG_ADDR_STATUS0) == ?);
 
-    /* Sets REFP0 and REFN0 as voltage references */
-    uint8_t conf = REF_DEFAULT & ~(REF_RMUXP_MASK | REF_RMUXN_MASK);
-    conf |= (REF_RMUXP_REFP0 | REF_RMUXN_REFN0);
-    _write_single_reg(REG_ADDR_REF, conf);
+  /* Sets REFP0 and REFN0 as voltage references */
+  uint8_t conf = REF_DEFAULT & ~(REF_RMUXP_MASK | REF_RMUXN_MASK);
+  conf |= (REF_RMUXP_REFP0 | REF_RMUXN_REFN0);
+  _write_single_reg(REG_ADDR_REF, conf);
 
-    /* Configures SINC4 as the digital filter */
-    conf = MODE0_DEFAULT & ~(MODE0_FILTER_MASK);
-    conf |= MODE0_SINC4;
-    _write_single_reg(REG_ADDR_MODE0, conf);
+  /* Configures SINC4 as the digital filter */
+  conf = MODE0_DEFAULT & ~(MODE0_FILTER_MASK);
+  conf |= MODE0_SINC4;
+  _write_single_reg(REG_ADDR_MODE0, conf);
 
-    _p_nDRDY->disable_irq();
-    _p_nDRDY->fall(callback(this, &ADS125H02::_new_conv_evt_isr));
+  _p_nDRDY->disable_irq();
+  _p_nDRDY->fall(callback(this, &ADS125H02::_new_conv_evt_isr));
 
-    this->set_input(DEFAULT_INPUT);
-    this->set_gain(DEFAULT_GAIN);
-    this->set_data_rate(DEFAULT_DR);
-    this->set_num_samples_to_acq(0);
+  set_input(DEFAULT_INPUT);
+  set_gain(DEFAULT_GAIN);
+  set_data_rate(DEFAULT_DATA_RATE);
+  set_num_samples_to_acq(0);
 }
 // #############################################################################
 
 // DESTRUCTOR
 // #############################################################################
 ADS125H02::~ADS125H02() {
-    delete _p_spi;
-    delete _p_nDRDY;
-    delete _p_nCS1;
-    delete _p_nCS2;
-    delete _p_START;
-    delete _p_nRESET;
-    delete _p_lock;
-    delete _p_new_conv;
+  delete _p_spi;
+  delete _p_nDRDY;
+  delete _p_nCS1;
+  delete _p_nCS2;
+  delete _p_START;
+  delete _p_nRESET;
+  delete _p_lock;
+  delete _p_new_conv;
 }
 // #############################################################################
 
