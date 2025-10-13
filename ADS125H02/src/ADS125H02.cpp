@@ -4,7 +4,6 @@
  */
 
 #include <assert.h>
-#include <cstdio>
 
 #include "ADS125H02.h"
 #include "ADS125H02_TI.h"
