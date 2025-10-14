@@ -36,6 +36,8 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   mbed::Callback<void(const int32_t*, uint32_t)> ring_buff_push_cb,
   uint32_t batch_size, rtos::Semaphore *p_batches)  {
 
+  debug("[ADS125H02::ADS125H02] called\n");
+
   _p_spi    = new mbed::SPI(pins.MOSI, pins.MISO, pins.SCLK);
   _p_nDRDY  = new mbed::InterruptIn(pins.nDRDY);
   _p_nCS1   = new mbed::DigitalOut(pins.nCS1, HIGH);
@@ -160,20 +162,27 @@ ADS125H02::~ADS125H02() {
 // PUBLIC METHODS
 // #############################################################################
 bool ADS125H02::start_acq() {
-  bool ret = false;
+  bool is_lock_acquired;
 
-  if(_p_lock->try_acquire()) {
+  debug("[ADS125H02::start_acq] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::start_acq] is_lock_acquired: %d\n", is_lock_acquired);
+
+  if(is_lock_acquired) {
     _acquired_samples = 0;
     _p_nDRDY->enable_irq();
     _p_START->write(HIGH);
     wait_ns(T_W_STH);   /* t_{w(STH)} */
-
-    ret = true;
   }
 
-  return ret;
+  return is_lock_acquired;
 }
 
+/* This method is called from ISR context. Therefore, it can't have debug
+ * prints.
+ */
 void ADS125H02::stop_acq() {
   _p_nDRDY->disable_irq();
   _p_START->write(LOW);
@@ -181,9 +190,15 @@ void ADS125H02::stop_acq() {
 }
 
 bool ADS125H02::set_input(ADS125H02::input_t input) {
-  bool ret = false;
+  bool is_lock_acquired;
 
-  if(_p_lock->try_acquire()) {
+  debug("[ADS125H02::set_input] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::set_input] is_lock_acquired: %d\n", is_lock_acquired);
+
+  if(is_lock_acquired) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK;
@@ -193,34 +208,50 @@ bool ADS125H02::set_input(ADS125H02::input_t input) {
     /* Updates software copy */
     _input = (ADS125H02::input_t)(_read_single_reg(REG_ADDR_MODE4) &
                                   MODE4_MUX_MASK);
+    assert(_input == input);
 
-    ret = true;
+    debug("[ADS125H02::set_input] _input: 0x%02X\n", _input);
 
     _p_lock->release();
   }
 
-  return ret;
+  return is_lock_acquired;
 }
 
 ADS125H02::input_t ADS125H02::get_input() {
   /* Tries to read configuration from ADC registers.
    * If it's locked, return the software copy instead.
    */
+  bool is_lock_acquired;
 
-  if(_p_lock->try_acquire()) {
+  debug("[ADS125H02::get_input] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::get_input] is_lock_acquired: %d\n", is_lock_acquired);
+
+  if(is_lock_acquired) {
     _input = (ADS125H02::input_t)(_read_single_reg(REG_ADDR_MODE4) &
                                   MODE4_MUX_MASK);
 
     _p_lock->release();
   }
 
+  debug("[ADS125H02::get_input] _input: 0x%02X\n", _input);
+
   return _input;
 }
 
 bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
-  bool ret = false;
+  bool is_lock_acquired;
 
-  if(_p_lock->try_acquire()) {
+  debug("[ADS125H02::set_gain] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::set_gain] is_lock_acquired: %d\n", is_lock_acquired);
+
+  if(is_lock_acquired) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_GAIN_MASK;
@@ -230,34 +261,50 @@ bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
     /* Updates software copy */
     _gain = (ADS125H02::gain_t)(_read_single_reg(REG_ADDR_MODE4) &
                                 MODE4_GAIN_MASK);
+    assert(_gain == gain);
 
-    ret = true;
+    debug("[ADS125H02::set_gain] _gain: 0x%02X\n", _gain);
 
     _p_lock->release();
   }
 
-  return ret;
+  return is_lock_acquired;
 }
 
 ADS125H02::gain_t ADS125H02::get_gain() {
   /* Tries to read configuration from ADC registers.
    * If it's locked, return the software copy instead.
    */
+  bool is_lock_acquired;
 
-  if(_p_lock->try_acquire()) {
+  debug("[ADS125H02::get_gain] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::get_gain] is_lock_acquired: %d\n", is_lock_acquired);
+
+  if(is_lock_acquired) {
     _gain = (ADS125H02::gain_t)(_read_single_reg(REG_ADDR_MODE4) &
                                 MODE4_GAIN_MASK);
 
     _p_lock->release();
   }
 
+  debug("[ADS125H02::get_gain] _gain: 0x%02X\n", _gain);
+
   return _gain;
 }
 
 bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
-  bool ret = false;
+  bool is_lock_acquired;
 
-  if(_p_lock->try_acquire()) {
+  debug("[ADS125H02::set_data_rate] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::set_data_rate] is_lock_acquired: %d\n", is_lock_acquired);
+
+  if(is_lock_acquired) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE0) & ~MODE0_DR_MASK;
@@ -265,47 +312,70 @@ bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
     _write_single_reg(REG_ADDR_MODE0, cfg);
 
     /* Updates software copy */
-    _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE4) &
+    _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE0) &
                                           MODE0_DR_MASK);
+    assert(_data_rate == data_rate);
 
-    ret = true;
+    debug("[ADS125H02::set_data_rate] _data_rate: 0x%02X\n", _data_rate);
 
     _p_lock->release();
   }
 
-  return ret;
+  return is_lock_acquired;
 }
 
 ADS125H02::data_rate_t ADS125H02::get_data_rate() {
   /* Tries to read configuration from ADC registers.
    * If it's locked, return the software copy instead.
    */
+  bool is_lock_acquired;
+
+  debug("[ADS125H02::get_data_rate] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::get_data_rate] is_lock_acquired: %d\n", is_lock_acquired);
 
   if(_p_lock->try_acquire()) {
-    _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE4) &
+    _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE0) &
                                           MODE0_DR_MASK);
 
     _p_lock->release();
   }
 
+  debug("[ADS125H02::get_data_rate] _data_rate: 0x%02X\n", _data_rate);
+
   return _data_rate;
 }
 
 bool ADS125H02::set_num_samples_to_acq(uint32_t num_samples_to_acq) {
-  bool ret = false;
+  bool is_lock_acquired;
 
-  if(_p_lock->try_acquire()) {
+  debug("[ADS125H02::set_num_samples_to_acq] called\n");
+
+  is_lock_acquired = _p_lock->try_acquire();
+
+  debug("[ADS125H02::set_num_samples_to_acq] is_lock_acquired: %d\n",
+    is_lock_acquired);
+
+  if(is_lock_acquired) {
     _num_samples_to_acq = num_samples_to_acq;
 
-    ret = true;
+    debug("[ADS125H02::set_num_samples_to_acq] _num_samples_to_acq: %d\n",
+      _num_samples_to_acq);
 
     _p_lock->release();
   }
 
-  return ret;
+  return is_lock_acquired;
 }
 
 uint32_t ADS125H02::get_num_samples_to_acq() {
+  debug("[ADS125H02::get_num_samples_to_acq] called\n");
+
+  debug("[ADS125H02::get_num_samples_to_acq] _num_samples_to_acq: %d\n",
+    _num_samples_to_acq);
+
   return _num_samples_to_acq;
 }
 
@@ -313,6 +383,8 @@ void ADS125H02::process_new_conv_evt() {
   int32_t counts;
   uint8_t rx_buff[8] = {0};
   const uint8_t tx_buff[8] = {OPCODE_RDATA, DONT_CARE, crc(tx_buff, 2)};
+
+  debug("[ADS125H02::process_new_conv_evt] called\n");
 
   _p_new_conv->acquire();
 
@@ -344,7 +416,11 @@ void ADS125H02::process_new_conv_evt() {
 
   // printf("%08X ", counts);
 
+  debug("[ADS125H02::process_new_conv_evt] sample %d/%d: %d\n",
+    _acquired_samples, _num_samples_to_acq, counts);
+
   if(_ring_buff_full_cb()) {
+    debug("[ADS125H02::process_new_conv_evt] ring buffer is full!\n");
     stop_acq();
   } else {
     _ring_buff_push_cb(&counts, 1);
@@ -383,6 +459,9 @@ uint8_t ADS125H02::_read_single_reg(uint8_t addr) {
   /// TODO: CRC bytes from RREG response are ignored
 
   // printf("RREG: %02X\n", rx_buff[4]);
+
+  debug("[ADS125H02::_read_single_reg] 0x%02X: 0x%02X\n", addr, rx_buff[4]);
+
   return rx_buff[4];
 }
 
@@ -429,6 +508,8 @@ void ADS125H02::_write_single_reg(uint8_t addr, uint8_t data) {
   _p_nCS1->write(HIGH);
   _p_nCS2->write(HIGH);
   wait_ns(T_D_SCCS);    /* t_{d(SCCS)}  */
+
+  debug("[ADS125H02::_write_single_reg] 0x%02X <= 0x%02X\n", addr, data);
 }
 
 /* Writes to a group of registers starting at the given address
