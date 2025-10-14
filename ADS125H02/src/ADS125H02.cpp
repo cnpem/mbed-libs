@@ -51,8 +51,8 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   _p_batches          = p_batches;
 
   _p_acq_lock     = new rtos::Semaphore(1, 1);
-  _p_spi_lock     = new rtos::Semaphore(1);
-  _p_new_conv     = new rtos::Semaphore(0);
+  _p_spi_lock     = new rtos::Semaphore(1, 1);
+  _p_new_conv     = new rtos::Semaphore(0, 1);
 
   // SPI configuration
   _p_spi->format(SPI_BITS, SPI_MODE);
