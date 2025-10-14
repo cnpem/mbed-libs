@@ -15,9 +15,10 @@ extern "C" {
 #define SPI_BITS  8
 #define SPI_MODE  1
 
-#define DEFAULT_INPUT     ADS125H02::MUX_AIN0_AINCOM
-#define DEFAULT_GAIN      ADS125H02::GAIN_1
-#define DEFAULT_DATA_RATE ADS125H02::DR_2400_SPS
+#define DEFAULT_INPUT               ADS125H02::MUX_AIN0_AINCOM
+#define DEFAULT_GAIN                ADS125H02::GAIN_1
+#define DEFAULT_DATA_RATE           ADS125H02::DR_2400_SPS
+#define DEFAULT_NUM_SAMPLES_TO_ACQ  100000
 
 #define DONT_CARE ((uint8_t) 0x00)
 
@@ -138,7 +139,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   set_input(DEFAULT_INPUT);
   set_gain(DEFAULT_GAIN);
   set_data_rate(DEFAULT_DATA_RATE);
-  set_num_samples_to_acq(0);
+  set_num_samples_to_acq(DEFAULT_NUM_SAMPLES_TO_ACQ);
 }
 // #############################################################################
 
