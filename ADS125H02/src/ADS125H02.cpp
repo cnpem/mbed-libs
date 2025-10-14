@@ -50,7 +50,7 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   _batch_size         = batch_size;
   _p_batches          = p_batches;
 
-  _p_lock     = new rtos::Semaphore(1);
+  _p_spi_lock = new rtos::Semaphore(1);
   _p_new_conv = new rtos::Semaphore(0);
 
   // SPI configuration
@@ -154,7 +154,7 @@ ADS125H02::~ADS125H02() {
   delete _p_nCS2;
   delete _p_START;
   delete _p_nRESET;
-  delete _p_lock;
+  delete _p_spi_lock;
   delete _p_new_conv;
 }
 // #############################################################################
@@ -162,22 +162,22 @@ ADS125H02::~ADS125H02() {
 // PUBLIC METHODS
 // #############################################################################
 bool ADS125H02::start_acq() {
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::start_acq] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::start_acq] is_lock_acquired: %d\n", is_lock_acquired);
+  debug("[ADS125H02::start_acq] is_spi_avail: %d\n", is_spi_avail);
 
-  if(is_lock_acquired) {
+  if(is_spi_avail) {
     _acquired_samples = 0;
     _p_nDRDY->enable_irq();
     _p_START->write(HIGH);
     wait_ns(T_W_STH);   /* t_{w(STH)} */
   }
 
-  return is_lock_acquired;
+  return is_spi_avail;
 }
 
 /* This method is called from ISR context. Therefore, it can't have debug
@@ -190,15 +190,15 @@ void ADS125H02::stop_acq() {
 }
 
 bool ADS125H02::set_input(ADS125H02::input_t input) {
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::set_input] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::set_input] is_lock_acquired: %d\n", is_lock_acquired);
+  debug("[ADS125H02::set_input] is_spi_avail: %d\n", is_spi_avail);
 
-  if(is_lock_acquired) {
+  if(is_spi_avail) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_MUX_MASK;
@@ -212,29 +212,29 @@ bool ADS125H02::set_input(ADS125H02::input_t input) {
 
     debug("[ADS125H02::set_input] _input: 0x%02X\n", _input);
 
-    _p_lock->release();
+    _p_spi_lock->release();
   }
 
-  return is_lock_acquired;
+  return is_spi_avail;
 }
 
 ADS125H02::input_t ADS125H02::get_input() {
   /* Tries to read configuration from ADC registers.
    * If it's locked, return the software copy instead.
    */
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::get_input] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::get_input] is_lock_acquired: %d\n", is_lock_acquired);
+  debug("[ADS125H02::get_input] is_spi_avail: %d\n", is_spi_avail);
 
-  if(is_lock_acquired) {
+  if(is_spi_avail) {
     _input = (ADS125H02::input_t)(_read_single_reg(REG_ADDR_MODE4) &
                                   MODE4_MUX_MASK);
 
-    _p_lock->release();
+    _p_spi_lock->release();
   }
 
   debug("[ADS125H02::get_input] _input: 0x%02X\n", _input);
@@ -243,15 +243,15 @@ ADS125H02::input_t ADS125H02::get_input() {
 }
 
 bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::set_gain] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::set_gain] is_lock_acquired: %d\n", is_lock_acquired);
+  debug("[ADS125H02::set_gain] is_spi_avail: %d\n", is_spi_avail);
 
-  if(is_lock_acquired) {
+  if(is_spi_avail) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE4) & ~MODE4_GAIN_MASK;
@@ -265,29 +265,29 @@ bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
 
     debug("[ADS125H02::set_gain] _gain: 0x%02X\n", _gain);
 
-    _p_lock->release();
+    _p_spi_lock->release();
   }
 
-  return is_lock_acquired;
+  return is_spi_avail;
 }
 
 ADS125H02::gain_t ADS125H02::get_gain() {
   /* Tries to read configuration from ADC registers.
    * If it's locked, return the software copy instead.
    */
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::get_gain] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::get_gain] is_lock_acquired: %d\n", is_lock_acquired);
+  debug("[ADS125H02::get_gain] is_spi_avail: %d\n", is_spi_avail);
 
-  if(is_lock_acquired) {
+  if(is_spi_avail) {
     _gain = (ADS125H02::gain_t)(_read_single_reg(REG_ADDR_MODE4) &
                                 MODE4_GAIN_MASK);
 
-    _p_lock->release();
+    _p_spi_lock->release();
   }
 
   debug("[ADS125H02::get_gain] _gain: 0x%02X\n", _gain);
@@ -296,15 +296,15 @@ ADS125H02::gain_t ADS125H02::get_gain() {
 }
 
 bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::set_data_rate] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::set_data_rate] is_lock_acquired: %d\n", is_lock_acquired);
+  debug("[ADS125H02::set_data_rate] is_spi_avail: %d\n", is_spi_avail);
 
-  if(is_lock_acquired) {
+  if(is_spi_avail) {
     uint8_t cfg;
 
     cfg = _read_single_reg(REG_ADDR_MODE0) & ~MODE0_DR_MASK;
@@ -318,29 +318,29 @@ bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
 
     debug("[ADS125H02::set_data_rate] _data_rate: 0x%02X\n", _data_rate);
 
-    _p_lock->release();
+    _p_spi_lock->release();
   }
 
-  return is_lock_acquired;
+  return is_spi_avail;
 }
 
 ADS125H02::data_rate_t ADS125H02::get_data_rate() {
   /* Tries to read configuration from ADC registers.
    * If it's locked, return the software copy instead.
    */
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::get_data_rate] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::get_data_rate] is_lock_acquired: %d\n", is_lock_acquired);
+  debug("[ADS125H02::get_data_rate] is_spi_avail: %d\n", is_spi_avail);
 
-  if(_p_lock->try_acquire()) {
+  if(_p_spi_lock->try_acquire()) {
     _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE0) &
                                           MODE0_DR_MASK);
 
-    _p_lock->release();
+    _p_spi_lock->release();
   }
 
   debug("[ADS125H02::get_data_rate] _data_rate: 0x%02X\n", _data_rate);
@@ -349,25 +349,24 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
 }
 
 bool ADS125H02::set_num_samples_to_acq(uint32_t num_samples_to_acq) {
-  bool is_lock_acquired;
+  bool is_spi_avail;
 
   debug("[ADS125H02::set_num_samples_to_acq] called\n");
 
-  is_lock_acquired = _p_lock->try_acquire();
+  is_spi_avail = _p_spi_lock->try_acquire();
 
-  debug("[ADS125H02::set_num_samples_to_acq] is_lock_acquired: %d\n",
-    is_lock_acquired);
+  debug("[ADS125H02::set_num_samples_to_acq] is_spi_avail: %d\n", is_spi_avail);
 
-  if(is_lock_acquired) {
+  if(is_spi_avail) {
     _num_samples_to_acq = num_samples_to_acq;
 
     debug("[ADS125H02::set_num_samples_to_acq] _num_samples_to_acq: %d\n",
       _num_samples_to_acq);
 
-    _p_lock->release();
+    _p_spi_lock->release();
   }
 
-  return is_lock_acquired;
+  return is_spi_avail;
 }
 
 uint32_t ADS125H02::get_num_samples_to_acq() {
