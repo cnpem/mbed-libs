@@ -173,6 +173,7 @@ class ADS125H02 {
     mbed::Callback<bool()> _ring_buff_full_cb;
     mbed::Callback<void(const int32_t*, uint32_t)> _ring_buff_push_cb;
     rtos::Semaphore *_p_batches;
+    rtos::Semaphore *_p_acq_lock;
     rtos::Semaphore *_p_spi_lock;
 
     uint8_t _read_single_reg(uint8_t addr);

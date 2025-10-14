@@ -50,8 +50,9 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   _batch_size         = batch_size;
   _p_batches          = p_batches;
 
-  _p_spi_lock = new rtos::Semaphore(1);
-  _p_new_conv = new rtos::Semaphore(0);
+  _p_acq_lock     = new rtos::Semaphore(1, 1);
+  _p_spi_lock     = new rtos::Semaphore(1);
+  _p_new_conv     = new rtos::Semaphore(0);
 
   // SPI configuration
   _p_spi->format(SPI_BITS, SPI_MODE);
@@ -154,6 +155,7 @@ ADS125H02::~ADS125H02() {
   delete _p_nCS2;
   delete _p_START;
   delete _p_nRESET;
+  delete _p_acq_lock;
   delete _p_spi_lock;
   delete _p_new_conv;
 }
@@ -162,31 +164,57 @@ ADS125H02::~ADS125H02() {
 // PUBLIC METHODS
 // #############################################################################
 bool ADS125H02::start_acq() {
-  bool is_spi_avail;
+  bool is_avail_for_acq,
+       is_spi_avail = false,
+       ret = false;
+  osStatus status;
 
   debug("[ADS125H02::start_acq] called\n");
 
-  is_spi_avail = _p_spi_lock->try_acquire();
+  is_avail_for_acq = _p_acq_lock->try_acquire();
 
-  debug("[ADS125H02::start_acq] is_spi_avail: %d\n", is_spi_avail);
+  debug("[ADS125H02::start_acq] is_avail_for_acq: %d\n", is_avail_for_acq);
 
-  if(is_spi_avail) {
-    _acquired_samples = 0;
-    _p_nDRDY->enable_irq();
-    _p_START->write(HIGH);
-    wait_ns(T_W_STH);   /* t_{w(STH)} */
+  if(is_avail_for_acq) {
+    is_spi_avail = _p_spi_lock->try_acquire();
+
+    debug("[ADS125H02::start_acq] is_spi_avail: %d\n", is_spi_avail);
+
+    if(is_spi_avail) {
+      _acquired_samples = 0;
+      _p_nDRDY->enable_irq();
+      _p_START->write(HIGH);
+      wait_ns(T_W_STH);   /* t_{w(STH)} */
+
+      ret = true;
+    } else {
+      status = _p_acq_lock->release();
+      assert(status == osOK);
+    }
   }
 
-  return is_spi_avail;
+  return ret;
 }
 
 /* This method is called from ISR context. Therefore, it can't have debug
  * prints.
  */
 void ADS125H02::stop_acq() {
-  _p_nDRDY->disable_irq();
-  _p_START->write(LOW);
-  wait_ns(T_W_STL);   /* t_{w(STL)} */
+  bool is_avail_for_acq;
+  osStatus status;
+
+  is_avail_for_acq = _p_acq_lock->try_acquire();
+
+  if(!is_avail_for_acq) {
+    _p_nDRDY->disable_irq();
+    _p_START->write(LOW);
+    wait_ns(T_W_STL);   /* t_{w(STL)} */
+
+    _p_spi_lock->release();
+  }
+
+  status = _p_acq_lock->release();
+  assert(status == osOK);
 }
 
 bool ADS125H02::set_input(ADS125H02::input_t input) {
@@ -349,24 +377,30 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
 }
 
 bool ADS125H02::set_num_samples_to_acq(uint32_t num_samples_to_acq) {
-  bool is_spi_avail;
+  bool is_avail_for_acq,
+       ret = false;
+  osStatus status;
 
   debug("[ADS125H02::set_num_samples_to_acq] called\n");
 
-  is_spi_avail = _p_spi_lock->try_acquire();
+  is_avail_for_acq = _p_acq_lock->try_acquire();
 
-  debug("[ADS125H02::set_num_samples_to_acq] is_spi_avail: %d\n", is_spi_avail);
+  debug("[ADS125H02::set_num_samples_to_acq] is_avail_for_acq: %d\n",
+    is_avail_for_acq);
 
-  if(is_spi_avail) {
+  if(is_avail_for_acq) {
     _num_samples_to_acq = num_samples_to_acq;
 
     debug("[ADS125H02::set_num_samples_to_acq] _num_samples_to_acq: %d\n",
       _num_samples_to_acq);
 
-    _p_spi_lock->release();
+    ret = true;
+
+    status = _p_acq_lock->release();
+    assert(status == osOK);
   }
 
-  return is_spi_avail;
+  return ret;
 }
 
 uint32_t ADS125H02::get_num_samples_to_acq() {
