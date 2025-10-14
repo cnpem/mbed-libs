@@ -210,7 +210,8 @@ void ADS125H02::stop_acq() {
     _p_START->write(LOW);
     wait_ns(T_W_STL);   /* t_{w(STL)} */
 
-    _p_spi_lock->release();
+    status = _p_spi_lock->release();
+    assert(status == osOK);
   }
 
   status = _p_acq_lock->release();
@@ -219,6 +220,7 @@ void ADS125H02::stop_acq() {
 
 bool ADS125H02::set_input(ADS125H02::input_t input) {
   bool is_spi_avail;
+  osStatus status;
 
   debug("[ADS125H02::set_input] called\n");
 
@@ -240,7 +242,8 @@ bool ADS125H02::set_input(ADS125H02::input_t input) {
 
     debug("[ADS125H02::set_input] _input: 0x%02X\n", _input);
 
-    _p_spi_lock->release();
+    status = _p_spi_lock->release();
+    assert(status == osOK);
   }
 
   return is_spi_avail;
@@ -251,6 +254,7 @@ ADS125H02::input_t ADS125H02::get_input() {
    * If it's locked, return the software copy instead.
    */
   bool is_spi_avail;
+  osStatus status;
 
   debug("[ADS125H02::get_input] called\n");
 
@@ -262,7 +266,8 @@ ADS125H02::input_t ADS125H02::get_input() {
     _input = (ADS125H02::input_t)(_read_single_reg(REG_ADDR_MODE4) &
                                   MODE4_MUX_MASK);
 
-    _p_spi_lock->release();
+    status = _p_spi_lock->release();
+    assert(status == osOK);
   }
 
   debug("[ADS125H02::get_input] _input: 0x%02X\n", _input);
@@ -272,6 +277,7 @@ ADS125H02::input_t ADS125H02::get_input() {
 
 bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
   bool is_spi_avail;
+  osStatus status;
 
   debug("[ADS125H02::set_gain] called\n");
 
@@ -293,7 +299,8 @@ bool ADS125H02::set_gain(ADS125H02::gain_t gain) {
 
     debug("[ADS125H02::set_gain] _gain: 0x%02X\n", _gain);
 
-    _p_spi_lock->release();
+    status = _p_spi_lock->release();
+    assert(status == osOK);
   }
 
   return is_spi_avail;
@@ -304,6 +311,7 @@ ADS125H02::gain_t ADS125H02::get_gain() {
    * If it's locked, return the software copy instead.
    */
   bool is_spi_avail;
+  osStatus status;
 
   debug("[ADS125H02::get_gain] called\n");
 
@@ -315,7 +323,8 @@ ADS125H02::gain_t ADS125H02::get_gain() {
     _gain = (ADS125H02::gain_t)(_read_single_reg(REG_ADDR_MODE4) &
                                 MODE4_GAIN_MASK);
 
-    _p_spi_lock->release();
+    status = _p_spi_lock->release();
+    assert(status == osOK);
   }
 
   debug("[ADS125H02::get_gain] _gain: 0x%02X\n", _gain);
@@ -325,6 +334,7 @@ ADS125H02::gain_t ADS125H02::get_gain() {
 
 bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
   bool is_spi_avail;
+  osStatus status;
 
   debug("[ADS125H02::set_data_rate] called\n");
 
@@ -346,7 +356,8 @@ bool ADS125H02::set_data_rate(ADS125H02::data_rate_t data_rate) {
 
     debug("[ADS125H02::set_data_rate] _data_rate: 0x%02X\n", _data_rate);
 
-    _p_spi_lock->release();
+    status = _p_spi_lock->release();
+    assert(status == osOK);
   }
 
   return is_spi_avail;
@@ -357,6 +368,7 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
    * If it's locked, return the software copy instead.
    */
   bool is_spi_avail;
+  osStatus status;
 
   debug("[ADS125H02::get_data_rate] called\n");
 
@@ -368,7 +380,8 @@ ADS125H02::data_rate_t ADS125H02::get_data_rate() {
     _data_rate = (ADS125H02::data_rate_t)(_read_single_reg(REG_ADDR_MODE0) &
                                           MODE0_DR_MASK);
 
-    _p_spi_lock->release();
+    status = _p_spi_lock->release();
+    assert(status == osOK);
   }
 
   debug("[ADS125H02::get_data_rate] _data_rate: 0x%02X\n", _data_rate);
@@ -563,16 +576,21 @@ void ADS125H02::_write_multiple_regs(uint8_t addr, uint8_t count,
 
 /* nDRDY falling edge ISR */
 void ADS125H02::_new_conv_evt_isr() {
+  osStatus status;
+
   _acquired_samples++;
 
   if(_acquired_samples % _batch_size == 0) {
-    _p_batches->release();
+    status = _p_batches->release();
+    assert(status == osOK);
   }
 
   if(_num_samples_to_acq > 0 && _acquired_samples == _num_samples_to_acq) {
-    _p_batches->release();
+    status = _p_batches->release();
+    assert(status == osOK);
     stop_acq();
   }
 
-  _p_new_conv->release();
+  status = _p_new_conv->release();
+  assert(status == osOK);
 }
