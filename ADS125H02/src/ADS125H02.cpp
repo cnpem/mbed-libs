@@ -126,15 +126,17 @@ ADS125H02::ADS125H02(ADS125H02::pins_t pins,
   /* (OPTIONAL) Check STATUS register for faults */
   // assert(_read_single_reg(REG_ADDR_STATUS0) == ?);
 
+  uint8_t cfg;
+
   /* Sets REFP0 and REFN0 as voltage references */
-  uint8_t conf = REF_DEFAULT & ~(REF_RMUXP_MASK | REF_RMUXN_MASK);
-  conf |= (REF_RMUXP_REFP0 | REF_RMUXN_REFN0);
-  _write_single_reg(REG_ADDR_REF, conf);
+  cfg = REF_DEFAULT & ~(REF_RMUXP_MASK | REF_RMUXN_MASK);
+  cfg |= (REF_RMUXP_REFP0 | REF_RMUXN_REFN0);
+  _write_single_reg(REG_ADDR_REF, cfg);
 
   /* Configures SINC4 as the digital filter */
-  conf = MODE0_DEFAULT & ~(MODE0_FILTER_MASK);
-  conf |= MODE0_SINC4;
-  _write_single_reg(REG_ADDR_MODE0, conf);
+  cfg = MODE0_DEFAULT & ~(MODE0_FILTER_MASK);
+  cfg |= MODE0_SINC4;
+  _write_single_reg(REG_ADDR_MODE0, cfg);
 
   _p_nDRDY->disable_irq();
   _p_nDRDY->fall(callback(this, &ADS125H02::_new_conv_evt_isr));
