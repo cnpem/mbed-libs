@@ -215,9 +215,6 @@ void ADS125H02::stop_acq() {
     status = _p_spi_lock->release();
     assert(status == osOK);
   }
-
-  status = _p_acq_lock->release();
-  assert(status == osOK);
 }
 
 bool ADS125H02::set_input(ADS125H02::input_t input) {
@@ -464,6 +461,8 @@ void ADS125H02::process_new_conv_evt() {
 
   // printf("%08X ", counts);
 
+  _acquired_samples++;
+
   debug("[ADS125H02::process_new_conv_evt] sample %d/%d: %d\n",
     _acquired_samples, _num_samples_to_acq, counts);
 
@@ -471,7 +470,21 @@ void ADS125H02::process_new_conv_evt() {
     debug("[ADS125H02::process_new_conv_evt] ring buffer is full!\n");
     stop_acq();
   } else {
+    osStatus status;
+
     _ring_buff_push_cb(&counts, 1);
+
+    if(_acquired_samples % _batch_size == 0) {
+      status = _p_batches->release();
+      assert(status == osOK);
+    }
+
+    if(_acquired_samples == _num_samples_to_acq) {
+      stop_acq();
+      status = _p_batches->release();
+      assert(status == osOK);
+    }
+
   }
 }
 // #############################################################################
@@ -579,19 +592,6 @@ void ADS125H02::_write_multiple_regs(uint8_t addr, uint8_t count,
 /* nDRDY falling edge ISR */
 void ADS125H02::_new_conv_evt_isr() {
   osStatus status;
-
-  _acquired_samples++;
-
-  if(_acquired_samples % _batch_size == 0) {
-    status = _p_batches->release();
-    assert(status == osOK);
-  }
-
-  if(_num_samples_to_acq > 0 && _acquired_samples == _num_samples_to_acq) {
-    status = _p_batches->release();
-    assert(status == osOK);
-    stop_acq();
-  }
 
   status = _p_new_conv->release();
   assert(status == osOK);
