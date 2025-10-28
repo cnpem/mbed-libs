@@ -473,8 +473,9 @@ void ADS125H02::process_new_conv_evt() {
     _acquired_samples, _num_samples_to_acq, counts);
 
   if(_ring_buff_full_cb()) {
-    debug("[ADS125H02::process_new_conv_evt] ring buffer is full!\n");
-    stop_acq();
+    MBED_ERROR(
+      MBED_MAKE_ERROR(MBED_MODULE_APPLICATION, ENOBUFS),
+      "[ADS125H02::process_new_conv_evt] ring buffer is full");
   } else {
     osStatus status;
 
@@ -605,5 +606,10 @@ void ADS125H02::_new_conv_evt_isr() {
   osStatus status;
 
   status = _p_new_conv->release();
-  assert(status == osOK);
+
+  if(status == osErrorResource) {
+    MBED_ERROR(
+      MBED_MAKE_ERROR(MBED_MODULE_APPLICATION, ENOTRECOVERABLE),
+      "[ADS125H02::_new_conv_evt_isr] lost sample");
+  }
 }
