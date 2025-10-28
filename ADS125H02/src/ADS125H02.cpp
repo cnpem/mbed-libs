@@ -207,7 +207,7 @@ void ADS125H02::stop_acq() {
 
   is_avail_for_acq = _p_acq_lock->try_acquire();
 
-  if(!is_avail_for_acq) {
+  if(!is_avail_for_acq) { /* i.e. is acquiring */
     _p_nDRDY->disable_irq();
     _p_START->write(LOW);
     wait_ns(T_W_STL);   /* t_{w(STL)} */
@@ -215,6 +215,12 @@ void ADS125H02::stop_acq() {
     status = _p_spi_lock->release();
     assert(status == osOK);
   }
+
+  /* _p_acq_lock was either acquired by the start_acq method or by this method.
+   * Therefore, we'll always have to release it here.
+   */
+  status = _p_acq_lock->release();
+  assert(status == osOK);
 }
 
 bool ADS125H02::set_input(ADS125H02::input_t input) {
