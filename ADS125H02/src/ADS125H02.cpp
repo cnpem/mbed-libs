@@ -489,6 +489,11 @@ void ADS125H02::process_new_conv_evt() {
       stop_acq();
       status = _p_batches->release();
       assert(status == osOK);
+
+      /* An additional sample may become available before sampling fully stops.
+       * If so, ignore it.
+       */
+      _p_new_conv->try_acquire();
     }
 
   }
