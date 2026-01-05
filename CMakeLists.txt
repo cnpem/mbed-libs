@@ -1,3 +1,4 @@
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/ADS1115)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/ADS125H02)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/utils)
 
