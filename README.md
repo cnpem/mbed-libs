@@ -1,6 +1,6 @@
-# MBED Libraries
+# Mbed Libraries
 
-Electronic Instrumentation Group
+Mbed OS-based peripheral libraries.
 
 ## Design rules
 
