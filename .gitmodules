@@ -1,0 +1,4 @@
+[submodule "external/mlx90640-library"]
+	path = external/mlx90640-library
+	url = https://github.com/lnls-sirius/mlx90640-library.git
+	branch = add-control-register-setters
