@@ -22,7 +22,7 @@
 
 
 #define SHT85_DEFAULT_I2C_ADDRESS        0x44
-#define SHT85_DEFAULT_I2C_SCL_FREQ       100000
+#define SHT85_DEFAULT_I2C_SCL_FREQ       400000
 #define CRC_POLYNOMIAL                   0x131 // P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 
 #define SHORT_DELAY 2ms
