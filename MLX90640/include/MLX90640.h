@@ -26,6 +26,9 @@ extern "C" {
 #define MLX90640_32_HZ                      0x06
 #define MLX90640_64_HZ                      0x07
 
+#define MLX90640_I2C_ACK                    0
+#define MLX90640_I2C_NAK                    -1
+
 /**
  * @brief Set the I2C instance for MLX90640 communication
  * @param instance Pointer to the mbed I2C object

@@ -46,7 +46,7 @@ extern "C" int MLX90640_I2CRead(uint8_t slaveAddr,
 
     if (!i2c) {
         debug("[MLX90640_I2CRead] i2c is a nullptr\n");
-        return -1;
+        return MLX90640_I2C_NAK;
     }
 
     uint8_t addr[2];
@@ -67,9 +67,9 @@ extern "C" int MLX90640_I2CRead(uint8_t slaveAddr,
         addr[1] = (uint8_t)(current_addr & 0xFF);
 
         // Write register address with repeated start.
-        // Retry on transient I2C error
-        int rc = -1;
-        for (int retry = 0; retry < 3 && rc != 0; retry++) {
+        // Retry on transient I2C error.
+        int rc = MLX90640_I2C_NAK;
+        for (int retry = 0; retry < 3 && rc != MLX90640_I2C_ACK; retry++){
             if (retry > 0) wait_us(5000);
             rc = i2c->write(
                 slaveAddr << 1,
@@ -79,8 +79,8 @@ extern "C" int MLX90640_I2CRead(uint8_t slaveAddr,
             );
         }
 
-        if (rc != 0) {
-            return -1;
+        if (rc != MLX90640_I2C_ACK) {
+            return MLX90640_I2C_NAK;
         }
 
         rc = i2c->read(
@@ -89,8 +89,8 @@ extern "C" int MLX90640_I2CRead(uint8_t slaveAddr,
             2 * chunk_size
         );
 
-        if (rc != 0) {
-            return -1;
+        if (rc != MLX90640_I2C_ACK) {
+            return MLX90640_I2C_NAK;
         }
 
         for (int j = 0; j < chunk_size; j++) {
@@ -101,7 +101,7 @@ extern "C" int MLX90640_I2CRead(uint8_t slaveAddr,
         }
     }
 
-    return 0;
+    return MLX90640_I2C_ACK;
 }
 
 extern "C" int MLX90640_I2CWrite(uint8_t slaveAddr,
@@ -110,7 +110,7 @@ extern "C" int MLX90640_I2CWrite(uint8_t slaveAddr,
 
     if (!i2c) {
         debug("[MLX90640_I2CWrite] i2c is a nullptr\n");
-        return -1;
+        return MLX90640_I2C_NAK;
     }
 
     uint8_t buf[4];
@@ -127,8 +127,8 @@ extern "C" int MLX90640_I2CWrite(uint8_t slaveAddr,
             reinterpret_cast<const char*>(buf),
             4
         );
-        if (rc == 0) return 0;
+        if (rc == MLX90640_I2C_ACK) return MLX90640_I2C_ACK;
     }
 
-    return -1;
+    return MLX90640_I2C_NAK;
 }
