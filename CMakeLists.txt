@@ -1,5 +1,7 @@
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/ADS1115)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/ADS125H02)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/DAC8562)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/EEPROM_CAT25)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/utils)
 
 set(LIB_HDRS ${LIB_HDRS} PARENT_SCOPE)
